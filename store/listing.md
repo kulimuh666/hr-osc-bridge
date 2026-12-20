@@ -11,7 +11,8 @@ Herzfrequenz von der Watch nach VRChat – in Echtzeit per OSC/UDP.
 HR OSC Bridge sendet deine Herzfrequenz von der Uhr (oder jedem BLE-Fitnessgerät) in Echtzeit per OSC/UDP an VRChat oder jeden anderen OSC-Empfänger.
 
 **Funktionen**
-- Herzfrequenz von der Huawei Watch 5 – oder jedem Gerät mit BLE-Heart-Rate-Profil (Polar H10, Garmin, Wahoo …)
+- Herzfrequenz von jedem Gerät, das den Puls über Bluetooth Heart Rate teilt (UUID 180D): Huawei Watch 5 (nur im Energiesparmodus), Polar, Garmin, Wahoo und andere Uhren mit Puls-Broadcast
+- Läuft auf jedem Android ab 8.0 mit Bluetooth LE, nicht an ein Handy gebunden
 - OSC 1.0, Prefix einstellbar (Standard /avatar/parameters): HR (int, bpm), HRPercent (float, 0..1 aus MinHR/MaxHR), FullHRPercent (float, −1..1), HRMin/HRMax (int, Extremwerte seit App-Start, 0 wird nicht gesendet), isHRBeat (bool T/F, kippt jede Schlagperiode), isHRConnected und isHRActive (bool, immer zusammen)
 - Optional: Steps (int, Schritte des Handys seit App-Start), Battery (int, Akku des Handys in Prozent), isCharging (bool)
 - Min/Max-Herzfrequenz der Session (0 wird ignoriert)
@@ -43,7 +44,8 @@ Fréquence cardiaque de la montre vers VRChat, en OSC/UDP.
 HR OSC Bridge envoie la fréquence cardiaque de la montre (ou de tout appareil BLE) en OSC/UDP vers VRChat ou un autre récepteur OSC.
 
 **Fonctions**
-- Fréquence cardiaque de la Huawei Watch 5, ou de tout appareil avec le profil BLE Heart Rate (Polar H10, Garmin, Wahoo …)
+- Fréquence cardiaque de tout appareil qui la partage via Bluetooth Heart Rate (UUID 180D) : Huawei Watch 5 (uniquement en mode économie d'énergie), Polar, Garmin, Wahoo et autres montres avec diffusion du pouls
+- Tourne sur tout Android 8.0 ou plus récent avec Bluetooth LE, pas liée à un téléphone
 - OSC 1.0, préfixe réglable (par défaut /avatar/parameters) : HR (int, bpm), HRPercent (float, 0..1 selon MinHR/MaxHR), FullHRPercent (float, −1..1), HRMin/HRMax (int, extrêmes depuis le lancement, 0 n'est pas envoyé), isHRBeat (bool T/F, bascule à chaque période), isHRConnected et isHRActive (bool, toujours ensemble)
 - En option : Steps (int, pas du téléphone depuis le lancement), Battery (int, batterie du téléphone en %), isCharging (bool)
 - Fréquence, IP, port et préfixe OSC réglables
@@ -74,7 +76,8 @@ Heart rate from your watch to VRChat in real time via OSC/UDP.
 HR OSC Bridge sends your heart rate from your watch (or any BLE fitness device) to VRChat or any other OSC receiver in real time via OSC/UDP.
 
 **Features**
-- Heart rate from the Huawei Watch 5 – or any device with a BLE Heart Rate profile (Polar H10, Garmin, Wahoo …)
+- Heart rate from any device that shares it over Bluetooth Heart Rate (UUID 180D): Huawei Watch 5 (power-saving mode only), Polar, Garmin, Wahoo and other watches with heart-rate broadcast
+- Runs on any Android 8.0 or newer with Bluetooth LE, not tied to one phone
 - OSC 1.0, configurable prefix (default /avatar/parameters): HR (int, bpm), HRPercent (float, 0..1 from MinHR/MaxHR), FullHRPercent (float, −1..1), HRMin/HRMax (int, extremes since app start, 0 is not sent), isHRBeat (bool T/F, flips every beat period), isHRConnected and isHRActive (bool, always sent together)
 - Optional: Steps (int, phone steps since app start), Battery (int, phone battery percent), isCharging (bool)
 - Session min/max heart rate (0 is ignored)

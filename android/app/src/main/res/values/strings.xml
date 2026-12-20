@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HR OSC Bridge by kulimuh666</string>
+    <string name="welcome_button">Let\'s go</string>
+
+    <string name="info_watch5">ℹ Huawei Watch 5: heart rate broadcast only works in power saving mode!\nWatch: App list → Settings → Heart rate broadcast → Enable</string>
+
+    <string name="label_ip">Target IP (OSC receiver)</string>
+    <string name="label_port">Port</string>
+    <string name="label_maxhr">MaxHR</string>
+    <string name="label_minhr">MinHR</string>
+    <string name="label_prefix">OSC prefix</string>
+    <string name="label_rate">Update rate (ms, 200-60000)</string>
+    <string name="cb_steps">Send steps</string>
+    <string name="cb_battery">Send battery</string>
+
+    <string name="label_hr_devices">Heart rate devices</string>
+    <string name="btn_scan">Scan</string>
+    <string name="btn_connect">Connect</string>
+    <string name="btn_connected">Connected</string>
+    <string name="no_devices">No devices found yet — tap Scan.</string>
+    <string name="toast_connecting">Connecting to %1$s…</string>
+    <string name="tag_preferred">✓ preferred</string>
+
+    <string name="btn_start">Start</string>
+    <string name="btn_stop">Stop</string>
+    <string name="btn_help">\? Help</string>
+    <string name="help_title">Help &amp; Setup</string>
+    <string name="btn_back">Back</string>
+
+    <string name="st_status">Status:</string>
+    <string name="st_running">RUNNING</string>
+    <string name="st_stopped">stopped</string>
+    <string name="st_device">Device:</string>
+    <string name="st_connection">Connection:</string>
+    <string name="st_hr">HR:</string>
+    <string name="st_steps">Steps:</string>
+    <string name="st_battery">Battery:</string>
+    <string name="st_last_osc">Last OSC:</string>
+    <string name="no_logs">(no logs yet)</string>
+    <string name="version_fmt">HR OSC Bridge v%1$s</string>
+
+    <string name="toast_first_run">Enter target IP and press Start.\nWatch: Settings → Heart rate broadcast on.</string>
+    <string name="toast_invalid_ip">Invalid IP</string>
+    <string name="toast_no_bt">Bluetooth not available</string>
+
+    <string name="notif_waiting">Waiting for heart rate...</string>
+    <string name="notif_connected_waiting">Connected - waiting for data...</string>
+    <string name="notif_hr_fmt">%1$d bpm</string>
+    <string name="notif_hr_minmax_fmt">%1$d bpm (min %2$d / max %3$d)</string>
+
+    <string name="help_text">== Quick setup ==\n1. Watch (Huawei Watch 5): enable heart rate broadcast.\n   App list → Settings → Heart rate broadcast → Enable.\n   Note: on Watch 5 the broadcast only works in power saving mode!\n2. Phone: enter the target IP (the PC running the OSC receiver, e.g. VRChat) and the port (default 9000).\n3. Press START and allow the Bluetooth permissions.\n\n== OSC parameters ==\nThe app sends OSC/UDP messages to /avatar/parameters/...:\n- HR (int): current heart rate in bpm\n- HRPercent (float 0-1): HR / MaxHR\n- FullHRPercent (float -1..1): (HRPercent * 2) - 1\n- HRMin / HRMax (int): min/max heart rate of this session (0 = not measured yet)\n- HRBeat (bool): pulses with every heartbeat\n- Steps (int, optional): steps since program start\n- Battery (int): watch battery % and isCharging (bool)\n- isHRConnected / isHRActive (bool)\n\n== Settings ==\n- Target IP: the PC/VRChat machine on the same Wi-Fi.\n- Port: port of the OSC receiver (default 9000).\n- MaxHR / MinHR: used for the percentage calculation.\n- OSC prefix: usually /avatar/parameters.\n- Update rate: how often the full state is re-sent (200-60000 ms).\n- Steps: optional, off by default (Unity int parameters are limited to 255 when synced).\n- Battery: send the watch battery level.\n- Heart rate devices: scan, then tap Connect on the device you want to use — the choice is remembered and preferred on start.\n\n== Troubleshooting ==\n- No heart rate: the watch broadcast must be active; keep watch and phone close together.\n- Broadcast toggle missing: on the Watch 5 enable power saving mode first.\n- Connection drops: allow background activity / disable battery optimization for this app.\n- No data at the receiver: check the firewall (UDP port 9000) and that both devices are on the same Wi-Fi.\n\n== Privacy ==\nNo internet access, no data collection, no ads. Everything stays on your local network.</string>
+
+    <string name="tip_cd">Tip me one</string>
+    <string name="tip_paypal_url" translatable="false">https://paypal.me/kulimuh666/5EUR</string>
+</resources>

@@ -1,0 +1,10 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "HR OSC Bridge entry module",
+  "main": "",
+  "author": "kulim",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {}
+}

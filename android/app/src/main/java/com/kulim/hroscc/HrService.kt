@@ -1,0 +1,504 @@
+package com.kulim.hroscc
+
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothGatt
+import android.bluetooth.BluetoothGattCallback
+import android.bluetooth.BluetoothGattCharacteristic
+import android.bluetooth.BluetoothGattService
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
+import android.bluetooth.BluetoothGattDescriptor
+import android.bluetooth.le.BluetoothLeScanner
+import android.bluetooth.le.ScanResult
+import android.bluetooth.le.ScanFilter
+import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanSettings
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.os.BatteryManager
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
+
+/**
+ * Reads heart rate from a BLE HR device (e.g. Huawei watch in
+ * "HR Data Broadcasts" mode) plus phone steps/battery, and streams
+ * them as OSC messages to the configured ip:port.
+ *
+ * Config values follow HRtoVRChat_OSC: ip, port, MaxHR, MinHR.
+ * Parameter set follows the HRtoVRChat_OSC avatar parameters.
+ */
+class HrService : Service() {
+
+    data class HrDevice(val name: String, val mac: String, val rssi: Int, val lastSeen: Long)
+
+    companion object {
+        @Volatile var discoveredDevices: MutableMap<String, HrDevice> = java.util.concurrent.ConcurrentHashMap()
+        @Volatile var hr: Int = 0
+        @Volatile var connected: Boolean = false
+        @Volatile var steps: Int = 0
+        @Volatile var stepsSince: Int = 0
+        @Volatile var battery: Int = -1
+        @Volatile var charging: Boolean = false
+        @Volatile var lastOsc: String = "-"
+        @Volatile var running: Boolean = false
+        @Volatile var deviceName: String = ""
+        @Volatile var connectedMac: String = ""
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+    // Eigener Sende-Thread: DatagramSocket.send() auf dem Main-Thread wirft (Network-on-main-thread)
+    private var sendThread: android.os.HandlerThread? = null
+    private var sendHandler: Handler? = null
+    private var socket: DatagramSocket? = null
+    private var gatt: BluetoothGatt? = null
+    private var hrChar: BluetoothGattCharacteristic? = null
+    private var scanner: BluetoothLeScanner? = null
+    private var bluetoothAdapter: BluetoothAdapter? = null
+    private var preferredDevice: String? = null
+    private var pickerScheduled = false
+
+    private var ip = "127.0.0.1"
+    private var port = 9000
+    private var maxHR = 150.0
+    private var minHR = 0.0
+    private var prefix = "/avatar/parameters"
+    private var sendSteps = true
+    private var sendBattery = true
+    private var rateMs = 1000
+    private var stepsValid = false
+    private var hrMin = 0
+    private var hrMax = 0
+
+    private var beatToggle = false
+    private var lastBeatToggleMs = 0L
+    private var lastStepsSent = -1
+    private var lastBatterySent = -1
+    private var stepBaseline = -1 // -1 = noch nicht initialisiert (Zaehlerstand bei Programmstart)
+
+    private val beatRunnable = object : Runnable {
+        override fun run() {
+            if (!running) return
+            val period = if (hr > 30) 60000L / hr else 1000L
+            val now = System.currentTimeMillis()
+            if (now - lastBeatToggleMs >= period) {
+                lastBeatToggleMs = now
+                beatToggle = !beatToggle
+                sendHandler?.post { sendOsc(Osc.bool("$prefix/isHRBeat", beatToggle)) }
+            }
+            handler.postDelayed(this, 250)
+        }
+    }
+
+    // Periodischer Full-State-Resend zur eingestellten Aktualisierungsrate
+    private val resender = object : Runnable {
+        override fun run() {
+            if (!running) return
+            sendHandler?.post { sendFullState() }
+            handler.postDelayed(this, rateMs.toLong())
+        }
+    }
+
+    private fun sendFullState() {
+        if (connected && hr > 0) {
+            val range = (maxHR - minHR).coerceAtLeast(1.0)
+            val pct = (((hr - minHR) / range).coerceIn(0.0, 1.0)).toFloat()
+            val full = (2.0 * pct - 1.0).toFloat()
+            sendOsc(Osc.int("$prefix/HR", hr))
+            sendOsc(Osc.float("$prefix/HRPercent", pct))
+            sendOsc(Osc.float("$prefix/FullHRPercent", full))
+            sendOsc(Osc.bool("$prefix/isHRConnected", true))
+            sendOsc(Osc.bool("$prefix/isHRActive", true))
+        } else {
+            sendOsc(Osc.bool("$prefix/isHRConnected", false))
+            sendOsc(Osc.bool("$prefix/isHRActive", false))
+        }
+        if (sendSteps && stepsValid) sendOsc(Osc.int("$prefix/Steps", stepsSince))
+        if (hrMin > 0) sendOsc(Osc.int("$prefix/HRMin", hrMin))
+        if (hrMax > 0) sendOsc(Osc.int("$prefix/HRMax", hrMax))
+        if (sendBattery && battery >= 0) {
+            sendOsc(Osc.int("$prefix/Battery", battery))
+            sendOsc(Osc.bool("$prefix/isCharging", charging))
+        }
+    }
+
+    private val stepsSensor: Sensor? by lazy {
+        (getSystemService(Context.SENSOR_SERVICE) as SensorManager)
+            .getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
+    }
+
+    private val stepsListener = object : SensorEventListener {
+        override fun onSensorChanged(e: SensorEvent) {
+            val s = e.values[0].toInt()
+            if (stepBaseline < 0) {
+                stepBaseline = s
+                Logger.log("steps: baseline=$s (counting since program start)")
+            } else if (s < stepBaseline) {
+                stepBaseline = s // Zaehler zurueckgesetzt (Reboot)
+            }
+            steps = s
+            stepsSince = s - stepBaseline
+            stepsValid = true
+            if (sendSteps && stepsSince != lastStepsSent) {
+                lastStepsSent = stepsSince
+                sendOsc(Osc.int("$prefix/Steps", stepsSince))
+            }
+        }
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+    }
+
+    private val batteryReceiver = object : BroadcastReceiver() {
+        override fun onReceive(ctx: Context?, intent: Intent?) {
+            val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+            val plugged = intent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
+            val pct = if (level >= 0 && scale > 0) level * 100 / scale else -1
+            battery = pct
+            charging = plugged != 0
+            if (sendBattery && pct != lastBatterySent && pct >= 0) {
+                lastBatterySent = pct
+                sendOsc(Osc.int("$prefix/Battery", pct))
+                sendOsc(Osc.bool("$prefix/isCharging", charging))
+            }
+        }
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    @SuppressLint("MissingPermission")
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == "STOP") {
+            stopEverything()
+            return START_NOT_STICKY
+        }
+        val targetMac = intent?.getStringExtra("mac")
+
+        if (running) {
+            when (intent?.action) {
+                "SCAN" -> { discoveredDevices.clear(); pickerScheduled = false; startScan() }
+                "CONNECT" -> targetMac?.let { connectToDevice(it) }
+            }
+            return START_STICKY
+        }
+
+        loadConfig()
+        startForegroundNotification()
+        Logger.init(filesDir)
+        Logger.log("=== service start | target=$ip:$port prefix=$prefix MaxHR=$maxHR MinHR=$minHR rate=${rateMs}ms ===")
+
+        socket = try { DatagramSocket() } catch (e: Exception) { null }
+        if (socket == null) Logger.log("ERROR: could not open UDP socket")
+        val st = android.os.HandlerThread("osc-sender")
+        st.start()
+        sendThread = st
+        sendHandler = Handler(st.looper)
+
+        // battery (sticky) + steps
+        val battIntent = registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        battIntent?.let { batteryReceiver.onReceive(this, it) }
+        stepsSensor?.let {
+            (getSystemService(Context.SENSOR_SERVICE) as SensorManager)
+                .registerListener(stepsListener, it, SensorManager.SENSOR_DELAY_UI)
+        } ?: Logger.log("WARN: no step counter sensor")
+
+        handler.post(beatRunnable)
+        handler.post(resender)
+
+        val btManager = getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
+        val adapter = btManager.adapter
+        if (adapter == null) {
+            Logger.log("ERROR: no bluetooth adapter")
+            return START_NOT_STICKY
+        }
+        bluetoothAdapter = adapter
+        scanner = adapter.bluetoothLeScanner
+        if (targetMac != null) connectToDevice(targetMac) else startScan()
+        running = true
+        return START_STICKY
+    }
+
+    private val scanCallback = object : ScanCallback() {
+        override fun onScanResult(callbackType: Int, result: ScanResult) {
+            val dev = result.device
+            val name = dev.name ?: result.scanRecord?.deviceName ?: "?"
+            Logger.log("BLE candidate: ${dev.address} name=$name rssi=${result.rssi}")
+            discoveredDevices[dev.address] = HrDevice(name, dev.address, result.rssi, System.currentTimeMillis())
+            if (!connected && gatt == null && !pickerScheduled) {
+                pickerScheduled = true
+                handler.postDelayed(autoConnectPicker, 3000)
+            }
+        }
+        override fun onBatchScanResults(results: MutableList<ScanResult>?) {}
+        override fun onScanFailed(errorCode: Int) {
+            Logger.log("ERROR: scan failed code=$errorCode")
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun startScan() {
+        pickerScheduled = false
+        val filters = listOf(
+            ScanFilter.Builder()
+                .setServiceUuid(android.os.ParcelUuid(java.util.UUID.fromString("0000180d-0000-1000-8000-00805f9b34fb")))
+                .build()
+        )
+        try {
+            scanner?.startScan(filters, ScanSettings.Builder().build(), scanCallback)
+        } catch (e: SecurityException) {
+            Logger.log("ERROR: scan permission missing: ${e.message}")
+        }
+        // stop scanning after 30s if nothing connected
+        handler.postDelayed({
+            if (!connected) {
+                Logger.log("WARN: no HR device found in 30s, retrying scan")
+                try { scanner?.stopScan(scanCallback) } catch (_: Exception) {}
+                startScan()
+            }
+        }, 30_000)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun connect(dev: BluetoothDevice) {
+        try {
+            scanner?.stopScan(scanCallback)
+        } catch (_: Exception) {}
+        try { gatt?.close() } catch (_: Exception) {}
+        gatt = null
+        connected = false
+        connectedMac = dev.address
+        Logger.log("connecting to ${dev.address} (${dev.name})")
+        deviceName = dev.name ?: dev.address
+        gatt = dev.connectGatt(this, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun connectToDevice(mac: String) {
+        getSharedPreferences("config", Context.MODE_PRIVATE).edit()
+            .putString("preferred_device", mac).apply()
+        preferredDevice = mac
+        val dev = bluetoothAdapter?.getRemoteDevice(mac)
+        if (dev == null) {
+            Logger.log("ERROR: connectToDevice: cannot resolve $mac")
+            return
+        }
+        Logger.log("manual connect -> $mac (${dev.name})")
+        connect(dev)
+    }
+
+    // Wartet kurz, sammelt Kandidaten, dann: bevorzugtes Gerät oder stärkstes Signal (RSSI)
+    private val autoConnectPicker = object : Runnable {
+        override fun run() {
+            pickerScheduled = false
+            if (!running || connected || gatt != null) return
+            val cutoff = System.currentTimeMillis() - 60_000
+            val stale = discoveredDevices.values.filter { it.lastSeen < cutoff }.map { it.mac }
+            stale.forEach { discoveredDevices.remove(it) }
+            val dev = pickBestDevice()
+            if (dev == null) {
+                Logger.log("WARN: picker: no HR device found")
+                return
+            }
+            Logger.log("auto-connect: picking ${dev.mac} (${dev.name}, rssi=${dev.rssi})")
+            connectToDevice(dev.mac)
+        }
+    }
+
+    private fun pickBestDevice(): HrDevice? {
+        val devices = discoveredDevices.values
+        if (devices.isEmpty()) return null
+        preferredDevice?.let { pref -> devices.firstOrNull { it.mac == pref }?.let { return it } }
+        return devices.maxByOrNull { it.rssi }
+    }
+
+    private val gattCallback = object : BluetoothGattCallback() {
+        @SuppressLint("MissingPermission")
+        override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+            if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
+                Logger.log("GATT connected, discovering services")
+                g.discoverServices()
+            } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                Logger.log("GATT disconnected (status=$status)")
+                connected = false
+                hr = 0
+                sendOsc(Osc.bool("$prefix/isHRConnected", false))
+                sendOsc(Osc.bool("$prefix/isHRActive", false))
+                updateNotification()
+                handler.postDelayed({ startScan() }, 5000)
+            }
+        }
+
+        @SuppressLint("MissingPermission")
+        override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+            val svc: BluetoothGattService? = g.getService(java.util.UUID.fromString("0000180d-0000-1000-8000-00805f9b34fb"))
+            if (svc == null) {
+                Logger.log("ERROR: no Heart Rate Service (180d) — is HR Data Broadcasts on?")
+                return
+            }
+            hrChar = svc.getCharacteristic(java.util.UUID.fromString("00002a37-0000-1000-8000-00805f9b34fb"))
+            if (hrChar == null) {
+                Logger.log("ERROR: no HR Measurement characteristic (2a37)")
+                return
+            }
+            val ok = g.setCharacteristicNotification(hrChar, true)
+            val desc = hrChar!!.getDescriptor(java.util.UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"))
+            desc?.let {
+                it.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                g.writeDescriptor(it)
+            }
+            Logger.log("notifications enabled=$ok")
+            connected = true
+            sendOsc(Osc.bool("$prefix/isHRConnected", true))
+            sendOsc(Osc.bool("$prefix/isHRActive", true))
+            updateNotification()
+        }
+
+        override fun onCharacteristicChanged(g: BluetoothGatt, ch: BluetoothGattCharacteristic) {
+            if (ch.uuid == java.util.UUID.fromString("00002a37-0000-1000-8000-00805f9b34fb")) {
+                parseHeartRate(ch.value)
+            }
+        }
+    }
+
+    private fun parseHeartRate(data: ByteArray?) {
+        if (data == null || data.size < 2) return
+        val flags = data[0].toInt() and 0xFF
+        var idx = 1
+        val newHr = if (flags and 0x01 != 0) {
+            if (data.size < 3) return
+            (data[1].toInt() and 0xFF) or ((data[2].toInt() and 0xFF) shl 8)
+        } else {
+            data[1].toInt() and 0xFF
+        }.also { idx = if (flags and 0x01 != 0) 3 else 2 }
+
+        var rrCount = 0
+        if (flags and 0x02 != 0) idx += 2 // energy expended
+        if (flags and 0x04 != 0 && data.size >= idx + 2) {
+            rrCount = (data.size - idx) / 2
+        }
+
+        if (newHr in 20..250 && newHr != hr) {
+            hr = newHr
+            val range = (maxHR - minHR).coerceAtLeast(1.0)
+            val pct = (((newHr - minHR) / range).coerceIn(0.0, 1.0)).toFloat()
+            val full = (2.0 * pct - 1.0).toFloat()
+
+            sendOsc(Osc.int("$prefix/HR", newHr))
+            sendOsc(Osc.float("$prefix/HRPercent", pct))
+            sendOsc(Osc.float("$prefix/FullHRPercent", full))
+            if (hrMax == 0 || newHr > hrMax) {
+                hrMax = newHr
+                sendOsc(Osc.int("$prefix/HRMax", hrMax))
+            }
+            if (hrMin == 0 || newHr < hrMin) {
+                hrMin = newHr
+                sendOsc(Osc.int("$prefix/HRMin", hrMin))
+            }
+            if (rrCount > 0) Logger.log("HR=$newHr (RR intervals: $rrCount)")
+            else Logger.log("HR=$newHr")
+            updateNotification()
+        }
+    }
+
+    private fun sendOsc(packet: ByteArray) {
+        val s = socket ?: return
+        val h = sendHandler ?: return
+        h.post {
+            try {
+                val addr = InetAddress.getByName(ip)
+                s.send(DatagramPacket(packet, packet.size, addr, port))
+                lastOsc = String(packet, 0, minOf(24, packet.size), Charsets.US_ASCII).trimEnd('\u0000')
+            } catch (e: Exception) {
+                Logger.log("ERROR: OSC send failed: ${e.javaClass.simpleName}: ${e.message}")
+            }
+        }
+    }
+
+    private fun loadConfig() {
+        val p = getSharedPreferences("config", Context.MODE_PRIVATE)
+        ip = p.getString("ip", "127.0.0.1") ?: "127.0.0.1"
+        port = p.getInt("port", 9000)
+        maxHR = p.getFloat("maxhr", 150f).toDouble()
+        minHR = p.getFloat("minhr", 0f).toDouble()
+        prefix = p.getString("prefix", "/avatar/parameters") ?: "/avatar/parameters"
+        sendSteps = p.getBoolean("sendsteps", false)
+        sendBattery = p.getBoolean("sendbattery", true)
+        rateMs = p.getInt("rate_ms", 1000).coerceIn(200, 60000)
+        preferredDevice = p.getString("preferred_device", null)
+    }
+
+    private fun startForegroundNotification() {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channelId = "hroscc"
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val ch = NotificationChannel(channelId, "HR OSC Bridge", NotificationManager.IMPORTANCE_LOW)
+            nm.createNotificationChannel(ch)
+        }
+        val n = buildNotification()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        } else {
+            startForeground(1, n)
+        }
+    }
+
+    private fun buildNotification(): Notification {
+        val text = when {
+            !connected -> getString(R.string.notif_waiting)
+            hr > 0 && hrMin > 0 && hrMax > 0 -> getString(R.string.notif_hr_minmax_fmt, hr, hrMin, hrMax)
+            hr > 0 -> getString(R.string.notif_hr_fmt, hr)
+            else -> getString(R.string.notif_connected_waiting)
+        }
+        return Notification.Builder(this, "hroscc")
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText(text)
+            .setSmallIcon(android.R.drawable.ic_menu_compass)
+            .setOngoing(true)
+            .build()
+    }
+
+    private fun updateNotification() {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(1, buildNotification())
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun stopEverything() {
+        running = false
+        handler.removeCallbacksAndMessages(null)
+        try { scanner?.stopScan(scanCallback) } catch (_: Exception) {}
+        try { gatt?.close() } catch (_: Exception) {}
+        try { socket?.close() } catch (_: Exception) {}
+        try { sendThread?.quitSafely() } catch (_: Exception) {}
+        sendThread = null
+        sendHandler = null
+        try { unregisterReceiver(batteryReceiver) } catch (_: Exception) {}
+        stepsSensor?.let {
+            (getSystemService(Context.SENSOR_SERVICE) as SensorManager)
+                .unregisterListener(stepsListener)
+        }
+        Logger.log("=== service stop ===")
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        stopEverything()
+        super.onDestroy()
+    }
+}

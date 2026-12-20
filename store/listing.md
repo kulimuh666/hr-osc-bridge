@@ -1,0 +1,96 @@
+# HR OSC Bridge by kulimuh666 — Store Listing (DE + EN + FR)
+
+---
+
+## 🇩🇪 Deutsch
+
+### Kurzbeschreibung (max. 80 Zeichen)
+Herzfrequenz von der Watch nach VRChat – in Echtzeit per OSC/UDP.
+
+### Vollbeschreibung (max. 4000 Zeichen)
+HR OSC Bridge sendet deine Herzfrequenz von der Uhr (oder jedem BLE-Fitnessgerät) in Echtzeit per OSC/UDP an VRChat oder jeden anderen OSC-Empfänger.
+
+**Funktionen**
+- Herzfrequenz von der Huawei Watch 5 – oder jedem Gerät mit BLE-Heart-Rate-Profil (Polar H10, Garmin, Wahoo …)
+- OSC 1.0, Prefix einstellbar (Standard /avatar/parameters): HR (int, bpm), HRPercent (float, 0..1 aus MinHR/MaxHR), FullHRPercent (float, −1..1), HRMin/HRMax (int, Extremwerte seit App-Start, 0 wird nicht gesendet), isHRBeat (bool T/F, kippt jede Schlagperiode), isHRConnected und isHRActive (bool, immer zusammen)
+- Optional: Steps (int, Schritte des Handys seit App-Start), Battery (int, Akku des Handys in Prozent), isCharging (bool)
+- Min/Max-Herzfrequenz der Session (0 wird ignoriert)
+- Einstellbare Update-Rate, Ziel-IP, Port und OSC-Prefix
+- Oberfläche auf Deutsch, Englisch und Französisch (Sprache auf dem Startbildschirm)
+- Kein Internet nötig, keine Datenerhebung, keine Werbung
+
+**Setup in 3 Schritten**
+1. Puls-Broadcast auf der Uhr aktivieren (Watch 5: Energiesparmodus erforderlich)
+2. Ziel-IP des PCs mit dem OSC-Receiver (z. B. VRChat) in der App eintragen
+3. START drücken – fertig!
+
+**Voraussetzungen**
+- Android 8.0+
+- Uhr bzw. Herzfrequenzgerät mit BLE-Heart-Rate-Profil
+- WLAN: Handy und Empfänger im selben Netz
+
+**Datenschutz**
+Die App braucht neben Bluetooth nur das lokale Netzwerk. Es werden keine Daten gesammelt und nichts verlässt dein Netzwerk. Der optionale Tipp-Button öffnet PayPal im Browser.
+
+---
+
+## 🇫🇷 Français
+
+### Description courte (80 caractères max.)
+Fréquence cardiaque de la montre vers VRChat, en OSC/UDP.
+
+### Description complète
+HR OSC Bridge envoie la fréquence cardiaque de la montre (ou de tout appareil BLE) en OSC/UDP vers VRChat ou un autre récepteur OSC.
+
+**Fonctions**
+- Fréquence cardiaque de la Huawei Watch 5, ou de tout appareil avec le profil BLE Heart Rate (Polar H10, Garmin, Wahoo …)
+- OSC 1.0, préfixe réglable (par défaut /avatar/parameters) : HR (int, bpm), HRPercent (float, 0..1 selon MinHR/MaxHR), FullHRPercent (float, −1..1), HRMin/HRMax (int, extrêmes depuis le lancement, 0 n'est pas envoyé), isHRBeat (bool T/F, bascule à chaque période), isHRConnected et isHRActive (bool, toujours ensemble)
+- En option : Steps (int, pas du téléphone depuis le lancement), Battery (int, batterie du téléphone en %), isCharging (bool)
+- Fréquence, IP, port et préfixe OSC réglables
+- Interface en allemand, anglais et français (choix à l'écran de démarrage)
+- Pas de compte, pas de pub
+
+**Trois étapes**
+1. Activer la diffusion du pouls sur la montre (Watch 5 : mode économie d'énergie)
+2. Entrer l'IP du PC qui reçoit l'OSC (par ex. VRChat)
+3. Appuyer sur START
+
+**Prérequis**
+- Android 8.0+
+- Montre ou capteur avec le profil BLE Heart Rate
+- Wi-Fi : téléphone et récepteur sur le même réseau
+
+**Confidentialité**
+L'appli n'a besoin que du Bluetooth et du réseau local. Rien n'est collecté et rien ne quitte le réseau. Le bouton pourboire, facultatif, ouvre PayPal dans le navigateur.
+
+---
+
+## 🇬🇧 English
+
+### Short description (max. 80 chars)
+Heart rate from your watch to VRChat in real time via OSC/UDP.
+
+### Full description (max. 4000 chars)
+HR OSC Bridge sends your heart rate from your watch (or any BLE fitness device) to VRChat or any other OSC receiver in real time via OSC/UDP.
+
+**Features**
+- Heart rate from the Huawei Watch 5 – or any device with a BLE Heart Rate profile (Polar H10, Garmin, Wahoo …)
+- OSC 1.0, configurable prefix (default /avatar/parameters): HR (int, bpm), HRPercent (float, 0..1 from MinHR/MaxHR), FullHRPercent (float, −1..1), HRMin/HRMax (int, extremes since app start, 0 is not sent), isHRBeat (bool T/F, flips every beat period), isHRConnected and isHRActive (bool, always sent together)
+- Optional: Steps (int, phone steps since app start), Battery (int, phone battery percent), isCharging (bool)
+- Session min/max heart rate (0 is ignored)
+- Configurable update rate, target IP, port and OSC prefix
+- Interface in German, English and French (chosen on the start screen)
+- No internet required, no data collection, no ads
+
+**Setup in 3 steps**
+1. Enable the heart rate broadcast on your watch (Watch 5: power saving mode required)
+2. Enter the target IP of the PC running the OSC receiver (e.g. VRChat) in the app
+3. Press START – done!
+
+**Requirements**
+- Android 8.0+
+- Watch or heart rate device with BLE Heart Rate profile
+- Wi-Fi: phone and receiver on the same network
+
+**Privacy**
+The app needs Bluetooth and the local network only. No data is collected and nothing leaves your network. The optional tip button opens PayPal in the browser.

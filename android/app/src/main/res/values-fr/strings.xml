@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HR OSC Bridge by kulimuh666</string>
+    <string name="welcome_button">Allons-y</string>
+
+    <string name="info_watch5">ℹ Huawei Watch 5 : la diffusion de la fréquence cardiaque ne fonctionne qu\'en mode économie d\'énergie !\nMontre : liste d\'apps → Paramètres → Diffusion FC → Activer</string>
+
+    <string name="label_ip">IP cible (récepteur OSC)</string>
+    <string name="label_port">Port</string>
+    <string name="label_maxhr">MaxHR</string>
+    <string name="label_minhr">MinHR</string>
+    <string name="label_prefix">Préfixe OSC</string>
+    <string name="label_rate">Fréquence de mise à jour (ms, 200-60000)</string>
+    <string name="cb_steps">Envoyer les pas</string>
+    <string name="cb_battery">Envoyer la batterie</string>
+
+    <string name="label_hr_devices">Appareils de fréquence cardiaque</string>
+    <string name="btn_scan">Rechercher</string>
+    <string name="btn_connect">Connecter</string>
+    <string name="btn_connected">Connecté</string>
+    <string name="no_devices">Aucun appareil trouvé — appuyez sur Rechercher.</string>
+    <string name="toast_connecting">Connexion à %1$s…</string>
+    <string name="tag_preferred">✓ préféré</string>
+
+    <string name="btn_start">Démarrer</string>
+    <string name="btn_stop">Arrêter</string>
+    <string name="btn_help">\? Aide</string>
+    <string name="help_title">Aide et configuration</string>
+    <string name="btn_back">Retour</string>
+
+    <string name="st_status">Statut :</string>
+    <string name="st_running">EN COURS</string>
+    <string name="st_stopped">arrêté</string>
+    <string name="st_device">Appareil :</string>
+    <string name="st_connection">Connexion :</string>
+    <string name="st_hr">FC :</string>
+    <string name="st_steps">Pas :</string>
+    <string name="st_battery">Batterie :</string>
+    <string name="st_last_osc">Dernier OSC :</string>
+    <string name="no_logs">(aucun journal)</string>
+    <string name="version_fmt">HR OSC Bridge v%1$s</string>
+
+    <string name="toast_first_run">Saisissez l\'IP cible et appuyez sur Démarrer.\nMontre : Paramètres → Diffusion FC activée.</string>
+    <string name="toast_invalid_ip">IP invalide</string>
+    <string name="toast_no_bt">Bluetooth indisponible</string>
+
+    <string name="notif_waiting">En attente de la fréquence cardiaque...</string>
+    <string name="notif_connected_waiting">Connecté - en attente de données...</string>
+    <string name="notif_hr_fmt">%1$d bpm</string>
+    <string name="notif_hr_minmax_fmt">%1$d bpm (min %2$d / max %3$d)</string>
+
+    <string name="help_text">== Démarrage rapide ==\n1. Montre (Huawei Watch 5) : activer la diffusion de la fréquence cardiaque.\n   Liste d\'apps → Paramètres → Diffusion FC → Activer.\n   Remarque : sur la Watch 5, la diffusion ne fonctionne qu\'en mode économie d\'énergie !\n2. Téléphone : saisissez l\'IP cible (le PC avec le récepteur OSC, ex. VRChat) et le port (par défaut 9000).\n3. Appuyez sur DÉMARRER et autorisez les autorisations Bluetooth.\n\n== Paramètres OSC ==\nL\'app envoie des messages OSC/UDP vers /avatar/parameters/... :\n- HR (int) : fréquence cardiaque actuelle en bpm\n- HRPercent (float 0-1) : HR / MaxHR\n- FullHRPercent (float -1..1) : (HRPercent * 2) - 1\n- HRMin / HRMax (int) : min/max de la fréquence cardiaque de cette session (0 = pas encore mesurée)\n- HRBeat (bool) : pulse à chaque battement\n- Steps (int, optionnel) : pas depuis le démarrage\n- Battery (int) : batterie de la montre en % et isCharging (bool)\n- isHRConnected / isHRActive (bool)\n\n== Paramètres ==\n- IP cible : le PC/la machine VRChat sur le même Wi-Fi.\n- Port : port du récepteur OSC (par défaut 9000).\n- MaxHR / MinHR : utilisés pour le calcul du pourcentage.\n- Préfixe OSC : généralement /avatar/parameters.\n- Fréquence de mise à jour : fréquence de renvoi de l\'état complet (200-60000 ms).\n- Pas : optionnel, désactivé par défaut (les paramètres int Unity sont limités à 255 lors de la synchro).\n- Batterie : envoyer le niveau de batterie de la montre.\n- Appareils de fréquence cardiaque : rechercher, puis appuyer sur Connecter sur l\'appareil souhaité — le choix est mémorisé et préféré au démarrage.\n\n== Dépannage ==\n- Pas de fréquence cardiaque : la diffusion de la montre doit être active ; gardez montre et téléphone proches.\n- Pas d\'interrupteur de diffusion : sur la Watch 5, activez d\'abord le mode économie d\'énergie.\n- Connexion instable : autorisez l\'activité en arrière-plan / désactivez l\'optimisation de la batterie pour cette app.\n- Pas de données au récepteur : vérifiez le pare-feu (port UDP 9000) et que les deux appareils sont sur le même Wi-Fi.\n\n== Confidentialité ==\nPas d\'accès Internet, pas de collecte de données, pas de publicité. Tout reste sur votre réseau local.</string>
+
+    <string name="tip_cd">Tippe-moi un</string>
+</resources>

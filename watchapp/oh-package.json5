@@ -1,0 +1,11 @@
+{
+  "modelVersion": "5.1.0",
+  "name": "hroscc_watch",
+  "version": "1.0.0",
+  "description": "Heart rate + stats to OSC bridge for Huawei Watch 5",
+  "main": "",
+  "author": "kulim",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {}
+}

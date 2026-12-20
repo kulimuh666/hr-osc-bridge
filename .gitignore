@@ -1,0 +1,30 @@
+# Signing secrets. Whoever has these can ship updates as this app.
+android/key.properties
+android/*.jks
+*.jks
+*.keystore
+*.p12
+*.pem
+
+# This machine only
+android/local.properties
+**/.gradle/
+**/.kotlin/
+**/build/
+**/.hvigor/
+**/oh_modules/
+*.log
+
+# Android SDK, Gradle and the HarmonyOS toolchain stay local
+/android-sdk/
+/tools/gradle-8.7/
+/tools/clt/
+/tools/*.zip
+
+# Built packages
+/dist/*.apk
+/dist/*.aab
+/dist/*.hap
+
+.DS_Store
+Thumbs.db

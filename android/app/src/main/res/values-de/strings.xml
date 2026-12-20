@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HR OSC Bridge by kulimuh666</string>
+    <string name="welcome_button">Los geht\'s</string>
+
+    <string name="info_watch5">ℹ Huawei Watch 5: Puls-Broadcast funktioniert nur im Energiesparmodus!\nUhr: App-Liste → Einstellungen → Puls-Broadcast → Häkchen</string>
+
+    <string name="label_ip">Ziel-IP (OSC Receiver)</string>
+    <string name="label_port">Port</string>
+    <string name="label_maxhr">MaxHR</string>
+    <string name="label_minhr">MinHR</string>
+    <string name="label_prefix">OSC Prefix</string>
+    <string name="label_rate">Aktualisierungsrate (ms, 200-60000)</string>
+    <string name="cb_steps">Steps mitsenden</string>
+    <string name="cb_battery">Akku mitsenden</string>
+
+    <string name="label_hr_devices">Herzfrequenz-Geräte</string>
+    <string name="btn_scan">Suchen</string>
+    <string name="btn_connect">Verbinden</string>
+    <string name="btn_connected">Verbunden</string>
+    <string name="no_devices">Noch keine Geräte gefunden — tippe auf Suchen.</string>
+    <string name="toast_connecting">Verbinde mit %1$s…</string>
+    <string name="tag_preferred">✓ bevorzugt</string>
+
+    <string name="btn_start">Start</string>
+    <string name="btn_stop">Stop</string>
+    <string name="btn_help">\? Hilfe</string>
+    <string name="help_title">Hilfe &amp; Setup</string>
+    <string name="btn_back">Zurück</string>
+
+    <string name="st_status">Status:</string>
+    <string name="st_running">LÄUFT</string>
+    <string name="st_stopped">gestoppt</string>
+    <string name="st_device">Gerät:</string>
+    <string name="st_connection">Verbindung:</string>
+    <string name="st_hr">HR:</string>
+    <string name="st_steps">Steps:</string>
+    <string name="st_battery">Akku:</string>
+    <string name="st_last_osc">Letztes OSC:</string>
+    <string name="no_logs">(noch keine Logs)</string>
+    <string name="version_fmt">HR OSC Bridge v%1$s</string>
+
+    <string name="toast_first_run">Ziel-IP eintragen und Start drücken.\nUhr: Einstellungen → Herzfrequenz-Broadcast an.</string>
+    <string name="toast_invalid_ip">Ungültige IP</string>
+    <string name="toast_no_bt">Kein Bluetooth verfügbar</string>
+
+    <string name="notif_waiting">Warte auf Herzfrequenz...</string>
+    <string name="notif_connected_waiting">Verbunden - warte auf Daten...</string>
+    <string name="notif_hr_fmt">%1$d bpm</string>
+    <string name="notif_hr_minmax_fmt">%1$d bpm (Min %2$d / Max %3$d)</string>
+
+    <string name="help_text">== Schnellstart ==\n1. Uhr (Huawei Watch 5): Puls-Broadcast aktivieren.\n   App-Liste → Einstellungen → Puls-Broadcast → Häkchen.\n   Achtung: Bei der Watch 5 geht der Broadcast nur im Energiesparmodus!\n2. Handy: Ziel-IP eintragen (der PC mit dem OSC-Receiver, z. B. VRChat) und Port (Default 9000).\n3. START drücken und die Bluetooth-Berechtigungen erlauben.\n\n== OSC-Parameter ==\nDie App sendet OSC/UDP-Nachrichten an /avatar/parameters/...:\n- HR (int): aktuelle Herzfrequenz in bpm\n- HRPercent (float 0-1): HR / MaxHR\n- FullHRPercent (float -1..1): (HRPercent * 2) - 1\n- HRMin / HRMax (int): Min/Max der gemessenen Herzfrequenz dieser Session (0 = noch nicht gemessen)\n- HRBeat (bool): pulsiert mit jedem Herzschlag\n- Steps (int, optional): Schritte seit Programmstart\n- Battery (int): Uhr-Akku in % und isCharging (bool)\n- isHRConnected / isHRActive (bool)\n\n== Einstellungen ==\n- Ziel-IP: der PC/die VRChat-Maschine im selben WLAN.\n- Port: Port des OSC-Receivers (Default 9000).\n- MaxHR / MinHR: werden für die Prozentberechnung genutzt.\n- OSC Prefix: üblicherweise /avatar/parameters.\n- Aktualisierungsrate: wie oft der Full-State erneut gesendet wird (200-60000 ms).\n- Steps: optional, standardmäßig aus (Unity-Int-Parameter sind beim Syncen auf 255 begrenzt).\n- Akku: Uhr-Akkustand mitsenden.\n- Herzfrequenz-Geräte: Suchen, dann bei deinem Gerät auf Verbinden tippen — die Auswahl wird gemerkt und beim Start bevorzugt.\n\n== Fehlerbehebung ==\n- Keine Herzfrequenz: Broadcast auf der Uhr muss aktiv sein; Uhr und Handy nah halten.\n- Broadcast-Schalter fehlt: bei der Watch 5 zuerst den Energiesparmodus aktivieren.\n- Verbindung bricht ab: Hintergrundaktivität erlauben / Batterioptimierung für die App deaktivieren.\n- Keine Daten am Empfänger: Firewall prüfen (UDP-Port 9000) und beide Geräte im selben WLAN.\n\n== Datenschutz ==\nKein Internetzugriff, keine Datenerhebung, keine Werbung. Alles bleibt im lokalen Netzwerk.</string>
+
+    <string name="tip_cd">Tipp mir einen</string>
+</resources>

@@ -3,6 +3,7 @@ package com.kulim.hroscc
 import android.Manifest
 import android.app.Activity
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -179,9 +180,7 @@ class MainActivity : Activity() {
         val scanBtn = Button(this).apply {
             text = getString(R.string.btn_scan)
             ghostBtn(this)
-            setOnClickListener {
-                startService(Intent(this@MainActivity, HrService::class.java).apply { action = "SCAN" })
-            }
+            setOnClickListener { startDeviceScan() }
         }
         root.addView(scanBtn, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.START })
         deviceListContainer = LinearLayout(this).apply {
@@ -398,6 +397,17 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun startDeviceScan() {
+        requestRuntimePermissions {
+            val adapter = (getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
+            if (adapter == null || !adapter.isEnabled) {
+                Toast.makeText(this, getString(R.string.toast_no_bt), Toast.LENGTH_SHORT).show()
+                return@requestRuntimePermissions
+            }
+            startService(Intent(this, HrService::class.java).apply { action = "SCAN" })
+        }
+    }
+
     private fun connectToDevice(mac: String) {
         startService(Intent(this, HrService::class.java).apply {
             action = "CONNECT"
@@ -441,7 +451,14 @@ class MainActivity : Activity() {
         if (requestCode == 42) {
             val action = pendingPermissionAction
             pendingPermissionAction = null
-            action?.invoke()
+            val btDenied = permissions.indices.any { i ->
+                val p = permissions[i]
+                val isBt = p == Manifest.permission.BLUETOOTH_SCAN ||
+                    p == Manifest.permission.BLUETOOTH_CONNECT ||
+                    p == Manifest.permission.ACCESS_FINE_LOCATION
+                isBt && grantResults.getOrNull(i) != PackageManager.PERMISSION_GRANTED
+            }
+            if (!btDenied) action?.invoke()
         }
     }
 }

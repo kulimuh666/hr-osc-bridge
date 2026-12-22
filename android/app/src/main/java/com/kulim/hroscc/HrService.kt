@@ -16,13 +16,13 @@ import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.le.BluetoothLeScanner
 import android.bluetooth.le.ScanResult
-import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanSettings
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -32,6 +32,7 @@ import android.os.BatteryManager
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.ParcelUuid
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
@@ -197,8 +198,17 @@ class HrService : Service() {
             return START_STICKY
         }
 
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            val scanOk = checkSelfPermission(android.Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED
+            val connectOk = checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+            if (!scanOk || !connectOk) {
+                Logger.log("ERROR: bluetooth permission missing, not starting")
+                stopSelf()
+                return START_NOT_STICKY
+            }
+        }
         loadConfig()
-        startForegroundNotification()
+        if (!startForegroundNotification()) return START_NOT_STICKY
         Logger.init(filesDir)
         Logger.log("=== service start | target=$ip:$port prefix=$prefix MaxHR=$maxHR MinHR=$minHR rate=${rateMs}ms ===")
 
@@ -233,15 +243,30 @@ class HrService : Service() {
         return START_STICKY
     }
 
+    private val hrServiceUuid: ParcelUuid =
+        ParcelUuid.fromString("0000180d-0000-1000-8000-00805f9b34fb")
+
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
-            val dev = result.device
-            val name = dev.name ?: result.scanRecord?.deviceName ?: "?"
-            Logger.log("BLE candidate: ${dev.address} name=$name rssi=${result.rssi}")
-            discoveredDevices[dev.address] = HrDevice(name, dev.address, result.rssi, System.currentTimeMillis())
-            if (!connected && gatt == null && !pickerScheduled) {
-                pickerScheduled = true
-                handler.postDelayed(autoConnectPicker, 3000)
+            try {
+                val record = result.scanRecord
+                val uuids = record?.serviceUuids
+                if (uuids == null || hrServiceUuid !in uuids) return
+                val dev = result.device ?: return
+                val address = dev.address ?: return
+                val name = try {
+                    dev.name
+                } catch (_: SecurityException) {
+                    null
+                } ?: record.deviceName ?: "?"
+                Logger.log("BLE candidate: $address name=$name rssi=${result.rssi}")
+                discoveredDevices[address] = HrDevice(name, address, result.rssi, System.currentTimeMillis())
+                if (!connected && gatt == null && !pickerScheduled) {
+                    pickerScheduled = true
+                    handler.postDelayed(autoConnectPicker, 3000)
+                }
+            } catch (e: Exception) {
+                Logger.log("ERROR: scan result ${e.javaClass.simpleName}: ${e.message}")
             }
         }
         override fun onBatchScanResults(results: MutableList<ScanResult>?) {}
@@ -250,27 +275,47 @@ class HrService : Service() {
         }
     }
 
+    private val scanRetry = Runnable {
+        if (!running || connected) return@Runnable
+        Logger.log("WARN: no HR device found in 30s, retrying scan")
+        startScan()
+    }
+
     @SuppressLint("MissingPermission")
     private fun startScan() {
+        handler.removeCallbacks(scanRetry)
         pickerScheduled = false
-        val filters = listOf(
-            ScanFilter.Builder()
-                .setServiceUuid(android.os.ParcelUuid(java.util.UUID.fromString("0000180d-0000-1000-8000-00805f9b34fb")))
-                .build()
-        )
-        try {
-            scanner?.startScan(filters, ScanSettings.Builder().build(), scanCallback)
-        } catch (e: SecurityException) {
-            Logger.log("ERROR: scan permission missing: ${e.message}")
+        val adapter = bluetoothAdapter
+        if (adapter == null || !adapter.isEnabled) {
+            Logger.log("ERROR: bluetooth is off")
+            return
         }
-        // stop scanning after 30s if nothing connected
-        handler.postDelayed({
-            if (!connected) {
-                Logger.log("WARN: no HR device found in 30s, retrying scan")
-                try { scanner?.stopScan(scanCallback) } catch (_: Exception) {}
-                startScan()
+        if (scanner == null) scanner = adapter.bluetoothLeScanner
+        val active = scanner
+        if (active == null) {
+            Logger.log("ERROR: no LE scanner")
+            return
+        }
+        // Samsung (Fold) throws IllegalArgumentException if this callback is already
+        // registered, and its hardware UUID filter drops or crashes on 180D adverts
+        // that only appear in the scan response. Stop first, scan everything, keep
+        // heart-rate devices in onScanResult.
+        try { active.stopScan(scanCallback) } catch (_: Exception) {}
+        val settings = ScanSettings.Builder()
+            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+            .setCallbackType(ScanSettings.CALLBACK_TYPE_ALL_MATCHES)
+            .setReportDelay(0)
+            .build()
+        try {
+            active.startScan(emptyList(), settings, scanCallback)
+        } catch (e: Exception) {
+            Logger.log("ERROR: startScan ${e.javaClass.simpleName}: ${e.message}")
+            try { active.startScan(scanCallback) } catch (e2: Exception) {
+                Logger.log("ERROR: startScan fallback ${e2.javaClass.simpleName}: ${e2.message}")
+                return
             }
-        }, 30_000)
+        }
+        handler.postDelayed(scanRetry, 30_000)
     }
 
     @SuppressLint("MissingPermission")
@@ -282,8 +327,9 @@ class HrService : Service() {
         gatt = null
         connected = false
         connectedMac = dev.address
-        Logger.log("connecting to ${dev.address} (${dev.name})")
-        deviceName = dev.name ?: dev.address
+        val safeName = try { dev.name } catch (_: SecurityException) { null }
+        Logger.log("connecting to ${dev.address} ($safeName)")
+        deviceName = safeName ?: dev.address
         gatt = dev.connectGatt(this, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
     }
 
@@ -442,7 +488,7 @@ class HrService : Service() {
         preferredDevice = p.getString("preferred_device", null)
     }
 
-    private fun startForegroundNotification() {
+    private fun startForegroundNotification(): Boolean {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channelId = "hroscc"
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
@@ -450,11 +496,20 @@ class HrService : Service() {
             nm.createNotificationChannel(ch)
         }
         val n = buildNotification()
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-            startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
-        } else {
-            startForeground(1, n)
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+            } else {
+                startForeground(1, n)
+            }
+        } catch (e: Exception) {
+            // Samsung Fold throws SecurityException here when Suchen starts the
+            // service before BLUETOOTH_CONNECT is granted. An uncaught throw kills the app.
+            Logger.log("ERROR: startForeground ${e.javaClass.simpleName}: ${e.message}")
+            stopSelf()
+            return false
         }
+        return true
     }
 
     private fun buildNotification(): Notification {

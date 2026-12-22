@@ -14,14 +14,14 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.kulim.hroscc"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.kulim.hroscc"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 14
-        versionName = "1.5.1"
+        targetSdk = 36
+        versionCode = 15
+        versionName = "1.5.2"
     }
 
     signingConfigs {

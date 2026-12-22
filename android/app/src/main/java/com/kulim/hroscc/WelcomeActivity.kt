@@ -49,6 +49,7 @@ class WelcomeActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Logger.init(filesDir)
         val dm = resources.displayMetrics
 
         val root = FrameLayout(this).apply { setBackgroundColor(C_BG) }
@@ -103,13 +104,17 @@ class WelcomeActivity : Activity() {
     }
 
     private fun loadSplash(into: ImageView) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val src = ImageDecoder.createSource(resources, R.raw.splash)
-            into.setImageDrawable(ImageDecoder.decodeDrawable(src))
-        } else {
-            resources.openRawResource(R.raw.splash).use {
-                into.setImageBitmap(BitmapFactory.decodeStream(it))
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val src = ImageDecoder.createSource(resources, R.raw.splash)
+                into.setImageDrawable(ImageDecoder.decodeDrawable(src))
+            } else {
+                resources.openRawResource(R.raw.splash).use {
+                    into.setImageBitmap(BitmapFactory.decodeStream(it))
+                }
             }
+        } catch (e: Exception) {
+            Logger.log("ERROR: splash ${e.javaClass.simpleName}: ${e.message}")
         }
     }
 

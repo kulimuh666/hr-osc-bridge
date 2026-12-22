@@ -146,19 +146,24 @@ class HrService : Service() {
 
     private val stepsListener = object : SensorEventListener {
         override fun onSensorChanged(e: SensorEvent) {
-            val s = e.values[0].toInt()
-            if (stepBaseline < 0) {
-                stepBaseline = s
-                Logger.log("steps: baseline=$s (counting since program start)")
-            } else if (s < stepBaseline) {
-                stepBaseline = s // Zaehler zurueckgesetzt (Reboot)
-            }
-            steps = s
-            stepsSince = s - stepBaseline
-            stepsValid = true
-            if (sendSteps && stepsSince != lastStepsSent) {
-                lastStepsSent = stepsSince
-                sendOsc(Osc.int("$prefix/Steps", stepsSince))
+            try {
+                if (e.values.isEmpty()) return
+                val s = e.values[0].toInt()
+                if (stepBaseline < 0) {
+                    stepBaseline = s
+                    Logger.log("steps: baseline=$s (counting since program start)")
+                } else if (s < stepBaseline) {
+                    stepBaseline = s // Zaehler zurueckgesetzt (Reboot)
+                }
+                steps = s
+                stepsSince = s - stepBaseline
+                stepsValid = true
+                if (sendSteps && stepsSince != lastStepsSent) {
+                    lastStepsSent = stepsSince
+                    sendOsc(Osc.int("$prefix/Steps", stepsSince))
+                }
+            } catch (ex: Exception) {
+                Logger.log("ERROR: steps ${ex.javaClass.simpleName}: ${ex.message}")
             }
         }
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
@@ -184,6 +189,7 @@ class HrService : Service() {
 
     @SuppressLint("MissingPermission")
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        Logger.init(filesDir)
         if (intent?.action == "STOP") {
             stopEverything()
             return START_NOT_STICKY
@@ -209,7 +215,6 @@ class HrService : Service() {
         }
         loadConfig()
         if (!startForegroundNotification()) return START_NOT_STICKY
-        Logger.init(filesDir)
         Logger.log("=== service start | target=$ip:$port prefix=$prefix MaxHR=$maxHR MinHR=$minHR rate=${rateMs}ms ===")
 
         socket = try { DatagramSocket() } catch (e: Exception) { null }
@@ -219,13 +224,30 @@ class HrService : Service() {
         sendThread = st
         sendHandler = Handler(st.looper)
 
-        // battery (sticky) + steps
-        val battIntent = registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-        battIntent?.let { batteryReceiver.onReceive(this, it) }
-        stepsSensor?.let {
-            (getSystemService(Context.SENSOR_SERVICE) as SensorManager)
-                .registerListener(stepsListener, it, SensorManager.SENSOR_DELAY_UI)
-        } ?: Logger.log("WARN: no step counter sensor")
+        // battery (sticky) + steps. Both can throw on Samsung if the permission
+        // or the receiver flag is missing; a throw here kills the process.
+        try {
+            val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+            val battIntent = if (android.os.Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(batteryReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(batteryReceiver, filter)
+            }
+            battIntent?.let { batteryReceiver.onReceive(this, it) }
+        } catch (e: Exception) {
+            Logger.log("ERROR: battery receiver ${e.javaClass.simpleName}: ${e.message}")
+        }
+        try {
+            val sensor = stepsSensor
+            if (sensor == null) {
+                Logger.log("WARN: no step counter sensor")
+            } else {
+                (getSystemService(Context.SENSOR_SERVICE) as SensorManager)
+                    .registerListener(stepsListener, sensor, SensorManager.SENSOR_DELAY_UI)
+            }
+        } catch (e: Exception) {
+            Logger.log("ERROR: step sensor ${e.javaClass.simpleName}: ${e.message}")
+        }
 
         handler.post(beatRunnable)
         handler.post(resender)
@@ -234,6 +256,7 @@ class HrService : Service() {
         val adapter = btManager.adapter
         if (adapter == null) {
             Logger.log("ERROR: no bluetooth adapter")
+            stopEverything()
             return START_NOT_STICKY
         }
         bluetoothAdapter = adapter
@@ -330,7 +353,17 @@ class HrService : Service() {
         val safeName = try { dev.name } catch (_: SecurityException) { null }
         Logger.log("connecting to ${dev.address} ($safeName)")
         deviceName = safeName ?: dev.address
-        gatt = dev.connectGatt(this, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
+        gatt = try {
+            dev.connectGatt(this, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
+        } catch (e: Exception) {
+            Logger.log("ERROR: connectGatt ${e.javaClass.simpleName}: ${e.message}")
+            try {
+                dev.connectGatt(this, false, gattCallback)
+            } catch (e2: Exception) {
+                Logger.log("ERROR: connectGatt fallback ${e2.javaClass.simpleName}: ${e2.message}")
+                null
+            }
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -338,12 +371,18 @@ class HrService : Service() {
         getSharedPreferences("config", Context.MODE_PRIVATE).edit()
             .putString("preferred_device", mac).apply()
         preferredDevice = mac
-        val dev = bluetoothAdapter?.getRemoteDevice(mac)
+        val dev = try {
+            bluetoothAdapter?.getRemoteDevice(mac)
+        } catch (e: Exception) {
+            Logger.log("ERROR: connectToDevice ${e.javaClass.simpleName}: ${e.message}")
+            null
+        }
         if (dev == null) {
             Logger.log("ERROR: connectToDevice: cannot resolve $mac")
             return
         }
-        Logger.log("manual connect -> $mac (${dev.name})")
+        val shown = try { dev.name } catch (_: SecurityException) { null }
+        Logger.log("manual connect -> $mac ($shown)")
         connect(dev)
     }
 
@@ -375,48 +414,60 @@ class HrService : Service() {
     private val gattCallback = object : BluetoothGattCallback() {
         @SuppressLint("MissingPermission")
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
-            if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
-                Logger.log("GATT connected, discovering services")
-                g.discoverServices()
-            } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                Logger.log("GATT disconnected (status=$status)")
-                connected = false
-                hr = 0
-                sendOsc(Osc.bool("$prefix/isHRConnected", false))
-                sendOsc(Osc.bool("$prefix/isHRActive", false))
-                updateNotification()
-                handler.postDelayed({ startScan() }, 5000)
+            try {
+                if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
+                    Logger.log("GATT connected, discovering services")
+                    g.discoverServices()
+                } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                    Logger.log("GATT disconnected (status=$status)")
+                    connected = false
+                    hr = 0
+                    sendOsc(Osc.bool("$prefix/isHRConnected", false))
+                    sendOsc(Osc.bool("$prefix/isHRActive", false))
+                    updateNotification()
+                    handler.postDelayed({ startScan() }, 5000)
+                }
+            } catch (e: Exception) {
+                Logger.log("ERROR: gatt state ${e.javaClass.simpleName}: ${e.message}")
             }
         }
 
         @SuppressLint("MissingPermission")
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
-            val svc: BluetoothGattService? = g.getService(java.util.UUID.fromString("0000180d-0000-1000-8000-00805f9b34fb"))
-            if (svc == null) {
-                Logger.log("ERROR: no Heart Rate Service (180d) — is HR Data Broadcasts on?")
-                return
+            try {
+                val svc: BluetoothGattService? = g.getService(java.util.UUID.fromString("0000180d-0000-1000-8000-00805f9b34fb"))
+                if (svc == null) {
+                    Logger.log("ERROR: no Heart Rate Service (180d) — is HR Data Broadcasts on?")
+                    return
+                }
+                hrChar = svc.getCharacteristic(java.util.UUID.fromString("00002a37-0000-1000-8000-00805f9b34fb"))
+                if (hrChar == null) {
+                    Logger.log("ERROR: no HR Measurement characteristic (2a37)")
+                    return
+                }
+                val ok = g.setCharacteristicNotification(hrChar, true)
+                val desc = hrChar!!.getDescriptor(java.util.UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"))
+                desc?.let {
+                    it.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                    g.writeDescriptor(it)
+                }
+                Logger.log("notifications enabled=$ok")
+                connected = true
+                sendOsc(Osc.bool("$prefix/isHRConnected", true))
+                sendOsc(Osc.bool("$prefix/isHRActive", true))
+                updateNotification()
+            } catch (e: Exception) {
+                Logger.log("ERROR: gatt services ${e.javaClass.simpleName}: ${e.message}")
             }
-            hrChar = svc.getCharacteristic(java.util.UUID.fromString("00002a37-0000-1000-8000-00805f9b34fb"))
-            if (hrChar == null) {
-                Logger.log("ERROR: no HR Measurement characteristic (2a37)")
-                return
-            }
-            val ok = g.setCharacteristicNotification(hrChar, true)
-            val desc = hrChar!!.getDescriptor(java.util.UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"))
-            desc?.let {
-                it.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-                g.writeDescriptor(it)
-            }
-            Logger.log("notifications enabled=$ok")
-            connected = true
-            sendOsc(Osc.bool("$prefix/isHRConnected", true))
-            sendOsc(Osc.bool("$prefix/isHRActive", true))
-            updateNotification()
         }
 
         override fun onCharacteristicChanged(g: BluetoothGatt, ch: BluetoothGattCharacteristic) {
-            if (ch.uuid == java.util.UUID.fromString("00002a37-0000-1000-8000-00805f9b34fb")) {
-                parseHeartRate(ch.value)
+            try {
+                if (ch.uuid == java.util.UUID.fromString("00002a37-0000-1000-8000-00805f9b34fb")) {
+                    parseHeartRate(ch.value)
+                }
+            } catch (e: Exception) {
+                Logger.log("ERROR: hr notify ${e.javaClass.simpleName}: ${e.message}")
             }
         }
     }
@@ -528,8 +579,12 @@ class HrService : Service() {
     }
 
     private fun updateNotification() {
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.notify(1, buildNotification())
+        try {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.notify(1, buildNotification())
+        } catch (e: Exception) {
+            Logger.log("ERROR: notification ${e.javaClass.simpleName}: ${e.message}")
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -544,11 +599,19 @@ class HrService : Service() {
         sendHandler = null
         try { unregisterReceiver(batteryReceiver) } catch (_: Exception) {}
         stepsSensor?.let {
-            (getSystemService(Context.SENSOR_SERVICE) as SensorManager)
-                .unregisterListener(stepsListener)
+            try {
+                (getSystemService(Context.SENSOR_SERVICE) as SensorManager)
+                    .unregisterListener(stepsListener)
+            } catch (e: Exception) {
+                Logger.log("ERROR: step sensor stop ${e.javaClass.simpleName}: ${e.message}")
+            }
         }
         Logger.log("=== service stop ===")
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        try {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } catch (e: Exception) {
+            Logger.log("ERROR: stopForeground ${e.javaClass.simpleName}: ${e.message}")
+        }
         stopSelf()
     }
 

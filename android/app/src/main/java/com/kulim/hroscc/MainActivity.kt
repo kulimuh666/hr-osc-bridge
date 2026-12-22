@@ -2,7 +2,6 @@ package com.kulim.hroscc
 
 import android.Manifest
 import android.app.Activity
-import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
@@ -245,9 +244,7 @@ class MainActivity : Activity() {
             adjustViewBounds = true
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = getString(R.string.tip_cd)
-            setOnClickListener {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.tip_paypal_url))))
-            }
+            setOnClickListener { openUrl(getString(R.string.tip_paypal_url)) }
         }, LinearLayout.LayoutParams(dp(180), LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             topMargin = dp(16)
@@ -260,9 +257,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             paint.isUnderlineText = true
             setPadding(0, dp(8), 0, dp(20))
-            setOnClickListener {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.privacy_url))))
-            }
+            setOnClickListener { openUrl(getString(R.string.privacy_url)) }
         })
 
         val scroll = ScrollView(this).apply {
@@ -271,18 +266,22 @@ class MainActivity : Activity() {
         }
         val frame = FrameLayout(this).apply { setBackgroundColor(C_BG) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val smoke = ImageView(this).apply {
-                scaleType = ImageView.ScaleType.CENTER_CROP
-                alpha = 0.9f
-                val src = ImageDecoder.createSource(resources, R.raw.menu_smoke)
-                val d = ImageDecoder.decodeDrawable(src)
-                setImageDrawable(d)
-                if (d is AnimatedImageDrawable) {
-                    d.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
-                    smokeDrawable = d
+            try {
+                val smoke = ImageView(this).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    alpha = 0.9f
+                    val src = ImageDecoder.createSource(resources, R.raw.menu_smoke)
+                    val d = ImageDecoder.decodeDrawable(src)
+                    setImageDrawable(d)
+                    if (d is AnimatedImageDrawable) {
+                        d.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
+                        smokeDrawable = d
+                    }
                 }
+                frame.addView(smoke, FrameLayout.LayoutParams(-1, -1))
+            } catch (e: Exception) {
+                Logger.log("ERROR: menu background ${e.javaClass.simpleName}: ${e.message}")
             }
-            frame.addView(smoke, FrameLayout.LayoutParams(-1, -1))
         }
         frame.addView(scroll)
         setContentView(frame)
@@ -341,12 +340,17 @@ class MainActivity : Activity() {
             .apply()
 
         requestRuntimePermissions {
-            if (BluetoothAdapter.getDefaultAdapter() == null) {
-                Toast.makeText(this, getString(R.string.toast_no_bt), Toast.LENGTH_SHORT).show()
-                return@requestRuntimePermissions
+            try {
+                val adapter = (getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
+                if (adapter == null) {
+                    Toast.makeText(this, getString(R.string.toast_no_bt), Toast.LENGTH_SHORT).show()
+                    return@requestRuntimePermissions
+                }
+                startService(Intent(this, HrService::class.java))
+                Logger.log("=== UI: service started ===")
+            } catch (e: Exception) {
+                Logger.log("ERROR: start ${e.javaClass.simpleName}: ${e.message}")
             }
-            startService(Intent(this, HrService::class.java))
-            Logger.log("=== UI: service started ===")
         }
     }
 
@@ -405,6 +409,14 @@ class MainActivity : Activity() {
                 return@requestRuntimePermissions
             }
             startService(Intent(this, HrService::class.java).apply { action = "SCAN" })
+        }
+    }
+
+    private fun openUrl(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (e: Exception) {
+            Logger.log("ERROR: open url ${e.javaClass.simpleName}: ${e.message}")
         }
     }
 

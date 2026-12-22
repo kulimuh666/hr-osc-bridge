@@ -252,7 +252,18 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(dp(180), LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             topMargin = dp(16)
-            bottomMargin = dp(20)
+        })
+
+        root.addView(TextView(this).apply {
+            text = getString(R.string.privacy_link)
+            textSize = 13f
+            setTextColor(C_DIM)
+            gravity = Gravity.CENTER
+            paint.isUnderlineText = true
+            setPadding(0, dp(8), 0, dp(20))
+            setOnClickListener {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.privacy_url))))
+            }
         })
 
         val scroll = ScrollView(this).apply {

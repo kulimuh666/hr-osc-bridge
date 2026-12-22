@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HR OSC Bridge — Datenschutzerklärung / Privacy policy</title>
+<style>
+  body { margin: 0; background: #120818; color: #f2e9f7; font: 17px/1.5 "Segoe UI", sans-serif; }
+  main { max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  h1 { font-size: 1.6rem; margin: 0 0 0.25rem; }
+  h2 { font-size: 1.15rem; margin: 2rem 0 0.4rem; }
+  .meta { color: #b8a4c8; margin: 0 0 1.5rem; }
+  a { color: #e7b6ff; }
+  nav a { margin-right: 1rem; }
+</style>
+</head>
+<body>
+<main>
+<nav>
+  <a href="#de">Deutsch</a>
+  <a href="#en">English</a>
+  <a href="#fr">Français</a>
+</nav>
+
+<h1 id="de">Datenschutzerklärung</h1>
+<p class="meta">HR OSC Bridge (com.kulim.hroscc) · Stand 22. Dezember 2026 · kulimuh666</p>
+
+<p>Diese App ist eine Brücke. Sie liest die Herzfrequenz von einer Uhr oder einem anderen Bluetooth-Gerät und schickt sie per OSC/UDP an die Adresse, die du selbst einträgst. Der Entwickler betreibt dafür keinen Server und bekommt diese Daten nicht.</p>
+
+<h2>Was die App verarbeitet</h2>
+<ul>
+  <li>Herzfrequenz des Bluetooth-Geräts, das du verbindest (Profil Heart Rate, UUID 180D), plus Verbindungsstatus.</li>
+  <li>Optional die Schritte des Handys seit dem App-Start, wenn du „Steps“ einschaltest.</li>
+  <li>Optional den Akkustand des Handys und ob es lädt, wenn du „Battery“ einschaltest.</li>
+</ul>
+<p>Diese Werte gehen nur an die IP und den Port, die du in der App einträgst, im lokalen Netz. Sie werden nicht an den Entwickler, nicht an einen Analysedienst und nicht an einen Werbedienst gesendet.</p>
+
+<h2>Was auf dem Handy bleibt</h2>
+<ul>
+  <li>Deine Einstellungen: Ziel-IP, Port, Min-/Max-Herzfrequenz, OSC-Prefix, Aktualisierungsrate, ob Schritte und Akku gesendet werden, die zuletzt gewählte Geräteadresse, die gewählte Sprache.</li>
+  <li>Eine lokale Logdatei (<code>hroscc.log</code>) im privaten Speicher der App. Darin stehen Zeitstempel und Statuszeilen. Die können Herzfrequenzwerte und die Geräteadresse enthalten. Die Datei verlässt das Handy nicht.</li>
+</ul>
+<p>Beides liegt nur auf deinem Gerät. Wenn du die Android-Sicherung nutzt, kann dein eigenes Backup diese Daten enthalten. Der Entwickler hat darauf keinen Zugriff. Deinstallieren löscht Einstellungen und Logdatei vom Gerät.</p>
+
+<h2>Berechtigungen</h2>
+<ul>
+  <li>Bluetooth: Gerät suchen und die Herzfrequenz lesen.</li>
+  <li>Standort, nur Android 8 bis 11: Android verlangt das für die Bluetooth-Suche. Die App ermittelt damit nicht, wo du bist. Ab Android 12 wird sie nicht mehr angefordert.</li>
+  <li>Benachrichtigungen und Vordergrunddienst: die Verbindung bleibt aktiv, wenn das Display aus ist.</li>
+  <li>Internet: OSC/UDP an deine eingetragene Adresse, und um die PayPal-Seite im Browser zu öffnen.</li>
+</ul>
+
+<h2>PayPal</h2>
+<p>Der Tipp-Button öffnet <a href="https://paypal.me/kulimuh666/5EUR">paypal.me/kulimuh666/5EUR</a> im Browser. Ab dann gilt die Datenschutzerklärung von PayPal. Die App sieht keine Zahlungsdaten.</p>
+
+<h2>Was wir nicht tun</h2>
+<p>Kein Konto, keine Werbung, kein Tracking, kein Verkauf von Daten. Die App ist kein Medizinprodukt und kein Diagnosegerät.</p>
+
+<h2>Kontakt</h2>
+<p><a href="https://github.com/kulimuh666/hr-osc-bridge/issues">github.com/kulimuh666/hr-osc-bridge</a></p>
+
+<h1 id="en">Privacy policy</h1>
+<p class="meta">HR OSC Bridge (com.kulim.hroscc) · 22 December 2026 · kulimuh666</p>
+
+<p>This app is a bridge. It reads the heart rate from a watch or another Bluetooth device and sends it by OSC/UDP to the address you enter. The developer runs no server for this and does not receive the data.</p>
+
+<h2>What the app handles</h2>
+<ul>
+  <li>Heart rate of the Bluetooth device you connect (Heart Rate profile, UUID 180D), plus connection status.</li>
+  <li>Optionally the phone’s step count since the app was started, if you turn Steps on.</li>
+  <li>Optionally the phone’s battery level and charging state, if you turn Battery on.</li>
+</ul>
+<p>Those values go only to the IP address and port you enter in the app, on the local network. They are not sent to the developer, to an analytics service, or to an ad service.</p>
+
+<h2>What stays on the phone</h2>
+<ul>
+  <li>Your settings: target IP, port, min/max heart rate, OSC prefix, update rate, whether steps and battery are sent, the last chosen device address, and the chosen language.</li>
+  <li>A local log file (<code>hroscc.log</code>) in the app’s private storage. It holds timestamps and status lines, which can include heart-rate values and the device address. The file never leaves the phone.</li>
+</ul>
+<p>Both stay on your device. If you use Android backup, your own backup may include them. The developer cannot read that backup. Uninstalling the app deletes the settings and the log from the device.</p>
+
+<h2>Permissions</h2>
+<ul>
+  <li>Bluetooth: find the device and read the heart rate.</li>
+  <li>Location, Android 8 through 11 only: Android requires it for a Bluetooth scan. The app does not use it to find where you are. It is not requested on Android 12 or newer.</li>
+  <li>Notifications and a foreground service: keep the connection while the screen is off.</li>
+  <li>Internet: OSC/UDP to the address you entered, and to open the PayPal page in the browser.</li>
+</ul>
+
+<h2>PayPal</h2>
+<p>The tip button opens <a href="https://paypal.me/kulimuh666/5EUR">paypal.me/kulimuh666/5EUR</a> in the browser. From there, PayPal’s own privacy policy applies. The app never sees payment data.</p>
+
+<h2>What we do not do</h2>
+<p>No account, no ads, no tracking, no sale of data. The app is not a medical device and not a diagnostic tool.</p>
+
+<h2>Contact</h2>
+<p><a href="https://github.com/kulimuh666/hr-osc-bridge/issues">github.com/kulimuh666/hr-osc-bridge</a></p>
+
+<h1 id="fr">Politique de confidentialité</h1>
+<p class="meta">HR OSC Bridge (com.kulim.hroscc) · 22 décembre 2026 · kulimuh666</p>
+
+<p>Cette application est un pont. Elle lit la fréquence cardiaque d’une montre ou d’un autre appareil Bluetooth et l’envoie en OSC/UDP à l’adresse que vous saisissez. Le développeur n’exploite aucun serveur pour cela et ne reçoit pas ces données.</p>
+
+<h2>Ce que l’application traite</h2>
+<ul>
+  <li>La fréquence cardiaque de l’appareil Bluetooth que vous connectez (profil Heart Rate, UUID 180D), et l’état de la connexion.</li>
+  <li>En option, les pas du téléphone depuis le lancement, si vous activez Steps.</li>
+  <li>En option, le niveau de batterie du téléphone et l’état de charge, si vous activez Battery.</li>
+</ul>
+<p>Ces valeurs ne partent que vers l’adresse IP et le port que vous saisissez, sur le réseau local. Elles ne sont envoyées ni au développeur, ni à un service d’analyse, ni à un service publicitaire.</p>
+
+<h2>Ce qui reste sur le téléphone</h2>
+<ul>
+  <li>Vos réglages : IP cible, port, fréquence cardiaque min/max, préfixe OSC, fréquence de mise à jour, envoi des pas et de la batterie, dernière adresse d’appareil choisie, langue choisie.</li>
+  <li>Un journal local (<code>hroscc.log</code>) dans le stockage privé de l’application. Il contient des horodatages et des lignes d’état, qui peuvent inclure des valeurs de fréquence cardiaque et l’adresse de l’appareil. Ce fichier ne quitte pas le téléphone.</li>
+</ul>
+<p>Tout cela reste sur votre appareil. Si vous utilisez la sauvegarde Android, votre propre sauvegarde peut les contenir. Le développeur n’y a pas accès. Désinstaller l’application supprime les réglages et le journal de l’appareil.</p>
+
+<h2>Autorisations</h2>
+<ul>
+  <li>Bluetooth : trouver l’appareil et lire la fréquence cardiaque.</li>
+  <li>Localisation, uniquement d’Android 8 à 11 : Android l’exige pour la recherche Bluetooth. L’application ne s’en sert pas pour savoir où vous êtes. Elle n’est plus demandée à partir d’Android 12.</li>
+  <li>Notifications et service de premier plan : garder la connexion quand l’écran est éteint.</li>
+  <li>Internet : OSC/UDP vers l’adresse saisie, et ouvrir la page PayPal dans le navigateur.</li>
+</ul>
+
+<h2>PayPal</h2>
+<p>Le bouton pourboire ouvre <a href="https://paypal.me/kulimuh666/5EUR">paypal.me/kulimuh666/5EUR</a> dans le navigateur. Ensuite, la politique de PayPal s’applique. L’application ne voit aucune donnée de paiement.</p>
+
+<h2>Ce que nous ne faisons pas</h2>
+<p>Pas de compte, pas de publicité, pas de suivi, pas de vente de données. L’application n’est pas un dispositif médical et ne sert pas au diagnostic.</p>
+
+<h2>Contact</h2>
+<p><a href="https://github.com/kulimuh666/hr-osc-bridge/issues">github.com/kulimuh666/hr-osc-bridge</a></p>
+</main>
+</body>
+</html>

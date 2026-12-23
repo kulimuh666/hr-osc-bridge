@@ -1,0 +1,72 @@
+L'application ne voit que les appareils qui envoient le pouls au standard Bluetooth Heart Rate (180D). Un pouls affiché sur la montre ne suffit pas. L'interrupteur s'appelle diffusion FC, Heart Rate Broadcast, Heart Rate Push ou partage de la fréquence cardiaque. S'il manque, la recherche reste vide. Ce n'est pas un réglage du téléphone.
+
+== Huawei Watch 5 ==
+Sur cette montre, la diffusion n'existe qu'en mode économie d'énergie. Sans ce mode, il n'y a pas d'interrupteur, et rien n'est envoyé.
+1. Activer le mode économie d'énergie.
+2. Liste d'apps → Paramètres → Diffusion FC (en anglais : HR Data Broadcasts).
+3. Cocher. La montre mesure alors en continu et apparaît dans la recherche.
+4. Dans cette application, appuyer sur Rechercher, puis Connecter.
+Arrêter : sur l'écran de diffusion, touche du haut ou latérale, puis Quitter. Ou désactiver le mode économie d'énergie.
+La diffusion vide la batterie bien plus vite qu'une mesure normale.
+
+== Autres Huawei, même chemin ==
+Band 6 à 11, Watch 4, Watch 4 Pro, Watch Fit 2, Fit 3, Fit mini, Watch GT 3, GT 5, Watch 6 Pro.
+Liste d'apps → Paramètres → Diffusion FC → cocher. Le mode économie d'énergie n'est pas nécessaire ici.
+Les plus anciennes, par exemple la Watch GT 3, n'envoient souvent qu'après le démarrage d'un entraînement. Lancer un entraînement, puis chercher à nouveau.
+Watch Fit 4, GT 5 Pro, GT 6, GT 7 : le même menu, s'il est présent. S'il manque, la montre n'envoie pas.
+Huawei Watch et Watch 2 (Wear OS) sont dans le groupe Samsung plus bas, pas ici.
+
+== Samsung Galaxy Watch Ultra, Watch 7, 6, 5, 4, FE ==
+Pas de diffusion intégrée. Samsung Health ne partage pas le pouls dans le standard que cette application cherche. C'est pour cela que Rechercher ne trouve pas la montre, même si le pouls est sur le cadran. C'est la raison quand une Watch Ultra « ne marche pas ».
+Contournement, sur la montre, pas sur le téléphone : dans le Play Store de la montre, installer une application qui envoie le pouls comme une ceinture. « Heart for Bluetooth » en est une. La lancer sur la montre, puis Rechercher ici.
+Watch Ultra : quand l'écran s'éteint, la montre suspend souvent la mesure ou n'envoie plus que rarement. Laisser l'écran allumé. Certaines applications d'envoi continuent écran éteint, mais il faut les charger sur la montre à part. La batterie baisse nettement.
+La montre doit être bien serrée au poignet, sinon il n'y a pas de pouls.
+
+== Pixel Watch, OnePlus Watch 2, TicWatch ==
+Même limite que Samsung : Wear OS n'envoie pas le pouls standard tout seul. La même application sur la montre, puis Rechercher.
+Pixel Watch 2 : certains exemplaires envoient si un point « partager la FC » est activé sur la montre. S'il manque, la même application que pour Samsung.
+
+== Garmin ==
+Forerunner à partir des 165, 255, 265, 955, 965, Fenix 6, 7 et 8, Epix, Enduro, Instinct 2 et 3, Venu 2 et 3, vívoactive 4 et 5.
+L'interrupteur est sur la montre, pas dans l'application Garmin Connect.
+1. Menu des commandes : maintenir LIGHT ou le bouton du haut.
+2. Diffusion de la fréquence cardiaque (Broadcast Heart Rate).
+3. START. Laisser cet écran affiché jusqu'à la connexion. STOP arrête l'envoi.
+Ou, selon le modèle : Paramètres → Santé ou Capteurs → FC au poignet → Diffuser la FC.
+Les plus anciennes n'envoient souvent que l'ANT+, pas le Bluetooth : Fenix 5 et avant, Forerunner 45, 230, 235, 645, 935, vívoactive 3, la première Venu, le premier Instinct. L'application ne les voit pas. Prendre une ceinture.
+L'envoi consomme de la batterie.
+
+== Amazfit ==
+À partir de Zepp OS 3, même chemin : Balance, Active, GTR 4, GTS 4, T-Rex 3, T-Rex Ultra, Bip 6, Cheetah, Falcon.
+Sur la montre : liste d'apps → Heart Rate Push activé.
+Ou dans l'application Zepp : Appareil → Suivi de santé → Heart Rate Push.
+Certaines n'envoient que pendant un entraînement. Lancer un entraînement, puis chercher à nouveau.
+Sans l'interrupteur, par exemple GTR 2 et 3, GTS 2 et 3, T-Rex 2, Bip 3 : elles n'envoient pas.
+
+== Xiaomi et Redmi ==
+Smart Band 8, 9, 10 et Redmi Watch récentes : sur le bracelet, dans les réglages, chercher Heart rate broadcast ou envoi de la FC et l'activer. Si le point manque, le modèle n'envoie pas.
+Mi Band 4, 5, 6 et 7 sont un seul groupe : pas d'interrupteur. Ces bracelets ne parlent qu'à Mi Fitness, pas à cette application.
+
+== Polar ==
+Montres (Ignite, Pacer, Vantage, Grit X) : lancer un entraînement sur la montre, puis Rechercher. Beaucoup n'envoient le pouls que pendant une activité.
+Ceintures et brassards (H10, H9, Verity Sense, OH1) : les mettre, humidifier les électrodes, Rechercher. Ils envoient tout seuls.
+
+== COROS ==
+Pace, Apex, Vertix : sur la montre, dans la boîte à outils ou sous Capteurs, activer Broadcast Heart Rate, puis Rechercher.
+Le brassard COROS envoie tout seul dès qu'il est sur la peau.
+
+== Whoop 4 et 5 ==
+Application Whoop → réglages de l'appareil → HR Broadcast activé. Après une mise à jour du firmware, l'interrupteur est souvent de nouveau éteint.
+
+== Fitbit ==
+Charge, Versa, Sense, Inspire : pas de diffusion standard. L'application ne les voit pas.
+Fitbit Air : application Google Health → Connexions → Partager la FC, puis Rechercher.
+
+== Apple Watch ==
+N'envoie pas vers un téléphone Android. Une application en plus sur l'iPhone peut relayer le pouls. La recherche montre alors l'iPhone, pas la montre.
+
+== Montres sans marque avec GloryFit ou Da Fit ==
+Elles ne parlent pas le standard. La recherche reste vide. L'application ne peut pas l'activer.
+
+== Dans la liste, mais pas de pouls ==
+La diffusion est éteinte, ou la montre est trop lâche. Réactiver l'interrupteur et reconnecter.

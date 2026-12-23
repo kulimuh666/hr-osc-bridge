@@ -16,7 +16,7 @@ Die Uhr misst die Herzfrequenz und teilt sie per Bluetooth. Die App auf dem Hand
 
 Die App ist nicht an ein Handy gebunden. Sie läuft auf jedem Android ab 8.0 mit Bluetooth LE.
 
-Die Uhr muss den Puls über das Standard-Profil teilen (Bluetooth Heart Rate, UUID `180D`). Das ist dasselbe, was Brustgurte und viele Uhren als Puls-Broadcast oder Bluetooth-Sharing anbieten, zum Beispiel Polar, Garmin oder Wahoo. Die Huawei Watch 5 kann das, aber nur im Energiesparmodus: App-Liste → Einstellungen → Puls-Broadcast → an. Bei anderen Uhren heißt der Schalter anders. Teilt die Uhr den Puls nur über ein eigenes Protokoll und nicht über `180D`, findet die App sie nicht.
+Die Uhr muss den Puls über das Standard-Profil teilen (Bluetooth Heart Rate, UUID `180D`). Das ist dasselbe, was Brustgurte und viele Uhren als Puls-Broadcast oder Bluetooth-Sharing anbieten, zum Beispiel Polar, Garmin oder Wahoo. Die Huawei Watch 5 kann das, aber nur im Energiesparmodus: App-Liste → Einstellungen → Puls-Broadcast → an. Bei anderen Uhren heißt der Schalter anders. Die einzelnen Wege stehen unter Hilfe → Uhren und in docs/watches.md. Teilt die Uhr den Puls nur über ein eigenes Protokoll und nicht über `180D`, findet die App sie nicht.
 
 **Parameter**
 
@@ -54,7 +54,7 @@ The watch measures your heart rate and shares it over Bluetooth. The phone app f
 
 The app is not tied to one phone. It runs on any Android 8.0 or newer with Bluetooth LE.
 
-The watch has to share heart rate over the standard profile (Bluetooth Heart Rate, UUID `180D`). That is the same broadcast chest straps and many watches offer, for example Polar, Garmin or Wahoo. A Huawei Watch 5 can do it, but only in power-saving mode: App list → Settings → Heart rate broadcast → on. On other watches the switch has another name. If a watch shares heart rate only through its own protocol and not through `180D`, the app will not see it.
+The watch has to share heart rate over the standard profile (Bluetooth Heart Rate, UUID `180D`). That is the same broadcast chest straps and many watches offer, for example Polar, Garmin or Wahoo. A Huawei Watch 5 can do it, but only in power-saving mode: App list → Settings → Heart rate broadcast → on. On other watches the switch has another name. The steps are under Help → Watches and in docs/watches.md. If a watch shares heart rate only through its own protocol and not through `180D`, the app will not see it.
 
 The parameter names, OSC types and the moment each one is sent are in the table above. They are not translated. You can change the prefix, the PC's IP, the port, min, max and the interval (200 to 60000 ms). Steps and battery are the phone's, and each can be turned off. The app is German, English and French; pick the language on the start screen.
 
@@ -74,7 +74,7 @@ La montre mesure la fréquence cardiaque et la partage en Bluetooth. L'appli du 
 
 L'appli n'est pas liée à un téléphone. Elle tourne sur tout Android 8.0 ou plus récent avec Bluetooth LE.
 
-La montre doit partager le pouls via le profil standard (Bluetooth Heart Rate, UUID `180D`). C'est la même diffusion que proposent les ceintures pectorales et beaucoup de montres, par exemple Polar, Garmin ou Wahoo. La Huawei Watch 5 le peut, mais seulement en mode économie d'énergie : liste des applis → réglages → diffusion du pouls → activée. Sur les autres montres, l'interrupteur porte un autre nom. Si une montre ne partage le pouls que par son propre protocole et pas via `180D`, l'appli ne la voit pas.
+La montre doit partager le pouls via le profil standard (Bluetooth Heart Rate, UUID `180D`). C'est la même diffusion que proposent les ceintures pectorales et beaucoup de montres, par exemple Polar, Garmin ou Wahoo. La Huawei Watch 5 le peut, mais seulement en mode économie d'énergie : liste des applis → réglages → diffusion du pouls → activée. Sur les autres montres, l'interrupteur porte un autre nom. Les étapes sont sous Aide → Montres et dans docs/watches.md. Si une montre ne partage le pouls que par son propre protocole et pas via `180D`, l'appli ne la voit pas.
 
 Les noms, les types OSC et le moment d'envoi sont dans le tableau plus haut. Ils ne sont pas traduits. Préfixe, IP du PC, port, min, max et intervalle (200 à 60000 ms) se règlent dans l'appli. Les pas et la batterie sont ceux du téléphone, et chacun peut être coupé. L'appli est en allemand, anglais et français ; la langue se choisit à l'écran de démarrage.
 

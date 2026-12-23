@@ -2,6 +2,7 @@ package com.kulim.hroscc
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -54,7 +55,22 @@ class HelpActivity : Activity() {
             textSize = 13f
             setTextColor(C_TEXT)
         }
-        root.addView(tv, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(tv, LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT))
+
+        val watches = Button(this).apply {
+            text = getString(R.string.btn_watches)
+            background = rounded(C_CARD)
+            setTextColor(C_MAGENTA)
+            stateListAnimator = null
+            val p = dp(12); setPadding(p, p, p, p)
+            setOnClickListener {
+                startActivity(Intent(this@HelpActivity, WatchHelpActivity::class.java))
+            }
+        }
+        root.addView(watches, LinearLayout.LayoutParams(-2, -2).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            setMargins(0, dp(16), 0, 0)
+        })
 
         val back = Button(this).apply {
             text = getString(R.string.btn_back)

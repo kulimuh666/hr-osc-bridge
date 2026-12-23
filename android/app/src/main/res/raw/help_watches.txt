@@ -1,0 +1,72 @@
+The app only sees devices that send heart rate over the Bluetooth Heart Rate standard (180D). A heart rate on the watch face is not enough. The switch is called heart rate broadcast, heart rate push, or share heart rate, depending on the brand. If it is missing, the scan stays empty. That is not a phone setting.
+
+== Huawei Watch 5 ==
+On this watch the broadcast exists only in power saving mode. Without that mode there is no switch, and nothing is sent.
+1. Turn power saving mode on.
+2. App list → Settings → Heart rate broadcast (HR Data Broadcasts).
+3. Tick it. The watch then measures continuously and shows up in the scan.
+4. In this app, tap Search, then Connect.
+To stop: on the broadcast screen press the top or side button, then Exit. Or turn power saving mode off.
+Broadcasting drains the battery much faster than normal measuring.
+
+== Other Huawei, same path ==
+Band 6 to 11, Watch 4, Watch 4 Pro, Watch Fit 2, Fit 3, Fit mini, Watch GT 3, GT 5, Watch 6 Pro.
+App list → Settings → Heart rate broadcast → tick. Power saving mode is not required here.
+Older ones, for example the Watch GT 3, often start sending only after a workout is running. Start a workout, then scan again.
+Watch Fit 4, GT 5 Pro, GT 6, GT 7: the same menu item, if it is there. If it is missing, the watch does not send.
+Huawei Watch and Watch 2 (Wear OS) belong to the Samsung group below, not here.
+
+== Samsung Galaxy Watch Ultra, Watch 7, 6, 5, 4, FE ==
+No built-in heart rate broadcast. Samsung Health does not share heart rate in the standard this app looks for. That is why Search does not find the watch, even when the heart rate is on the watch face. This is why a Watch Ultra "does not work".
+Workaround, on the watch, not on the phone: from the watch Play Store install an app that sends heart rate like a chest strap. "Heart for Bluetooth" is one. Start it on the watch, then Search here.
+Watch Ultra: when the screen turns off, the watch often pauses measuring or sends only rarely. Leave the screen on. Some sender apps keep measuring with the screen off, but they have to be loaded onto the watch separately. The battery drops noticeably.
+The watch has to sit firmly on the wrist, or there is no heart rate.
+
+== Pixel Watch, OnePlus Watch 2, TicWatch ==
+Same limit as Samsung: Wear OS does not send the standard heart rate by itself. Same app on the watch, then Search.
+Pixel Watch 2: some units send if a "share heart rate" item on the watch is on. If that item is missing, use the same watch app as for Samsung.
+
+== Garmin ==
+Forerunner from about the 165, 255, 265, 955, 965, Fenix 6, 7 and 8, Epix, Enduro, Instinct 2 and 3, Venu 2 and 3, vívoactive 4 and 5.
+The switch is on the watch, not in the Garmin Connect app.
+1. Controls menu: hold LIGHT or the top button.
+2. Broadcast Heart Rate.
+3. START. Leave that screen up until this app is connected. STOP ends the broadcast.
+Or, depending on the model: Settings → Health or Sensors → Wrist Heart Rate → Broadcast Heart Rate.
+Older watches often send ANT+ only, not Bluetooth: Fenix 5 and earlier, Forerunner 45, 230, 235, 645, 935, vívoactive 3, the first Venu, the first Instinct. This app cannot see them. Use a chest strap.
+Broadcasting uses extra battery.
+
+== Amazfit ==
+From Zepp OS 3, same path: Balance, Active, GTR 4, GTS 4, T-Rex 3, T-Rex Ultra, Bip 6, Cheetah, Falcon.
+On the watch: app list → Heart Rate Push on.
+Or in the Zepp app: Device → Health monitoring → Heart Rate Push.
+Some only send while a workout is running. Start a workout, then scan again.
+Without the switch, for example GTR 2 and 3, GTS 2 and 3, T-Rex 2, Bip 3: they do not send.
+
+== Xiaomi and Redmi ==
+Smart Band 8, 9, 10 and newer Redmi Watch: on the band, in settings, look for Heart rate broadcast and turn it on. If the item is missing, that model does not send.
+Mi Band 4, 5, 6 and 7 are one group: there is no switch. Those bands only talk to Mi Fitness, not to this app.
+
+== Polar ==
+Watches (Ignite, Pacer, Vantage, Grit X): start a workout on the watch, then Search. Many only send heart rate during an activity.
+Chest straps and arm bands (H10, H9, Verity Sense, OH1): put them on, moisten the electrodes, Search. They send on their own.
+
+== COROS ==
+Pace, Apex, Vertix: on the watch, in the toolbox or under sensors, turn on Broadcast Heart Rate, then Search.
+The COROS arm band sends on its own once it is on the skin.
+
+== Whoop 4 and 5 ==
+Whoop app → device settings → HR Broadcast on. After a firmware update the switch is often off again.
+
+== Fitbit ==
+Charge, Versa, Sense, Inspire: no standard broadcast. The app cannot see them.
+Fitbit Air: Google Health app → Connections → Share heart rate, then Search.
+
+== Apple Watch ==
+Does not send to an Android phone. An extra app on the iPhone can forward the heart rate. Search then shows the iPhone, not the watch.
+
+== No-name watches with GloryFit or Da Fit ==
+They do not speak the standard. The scan stays empty. The app cannot turn this on.
+
+== Listed, but no heart rate ==
+The broadcast is off, or the watch sits too loose. Turn the switch on again and reconnect.

@@ -24,8 +24,11 @@ Der Prefix ist einstellbar, Voreinstellung `/avatar/parameters`. Die Adresse ist
 
 | Name | Typ | Wann es rausgeht | Wert |
 |---|---|---|---|
-| `HR` | `i` | bei jedem neuen Puls zwischen 20 und 250, und im eingestellten Intervall, solange die Uhr hängt und HR > 0 | Schläge pro Minute |
-| `HRPercent` | `f` | zusammen mit `HR` | `(HR − MinHR) / (MaxHR − MinHR)`, auf 0 bis 1 begrenzt. MinHR und MaxHR sind die Felder in der App |
+| `HR` | `i` | bei jedem neuen Puls zwischen 20 und 250, und im eingestellten Intervall, solange die Uhr hängt und HR > 0 | bpm, auf 0..255 begrenzt |
+| `onesHR` | `i` | zusammen mit `HR` | Einerstelle. Bei 89 ist das 9 |
+| `tensHR` | `i` | zusammen mit `HR` | Zehnerstelle. Bei 89 ist das 8 |
+| `hundredsHR` | `i` | zusammen mit `HR` | Hunderterstelle. Bei 89 ist das 0 |
+| `HRPercent` | `f` | zusammen mit `HR` | `(HR − MinHR) / (MaxHR − MinHR)`, sonst 0 oder 1. Standard-MaxHR ist 255, wie HRtoVRChat_OSC |
 | `FullHRPercent` | `f` | zusammen mit `HR` | `2 × HRPercent − 1`, also −1 bis 1 |
 | `HRMin` | `i` | beim neuen Tiefstwert seit App-Start, danach im Intervall, solange der Wert > 0 | tiefste gemessene HR. 0 heißt „noch keine“ und wird nicht gesendet |
 | `HRMax` | `i` | wie `HRMin`, für den Höchstwert | höchste gemessene HR |

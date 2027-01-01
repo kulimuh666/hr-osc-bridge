@@ -77,7 +77,7 @@ class HrService : Service() {
 
     private var ip = "127.0.0.1"
     private var port = 9000
-    private var maxHR = 150.0
+    private var maxHR = 255.0
     private var minHR = 0.0
     private var prefix = "/avatar/parameters"
     private var sendSteps = true
@@ -125,12 +125,7 @@ class HrService : Service() {
 
     private fun sendFullState() {
         if (connected && hr > 0) {
-            val range = (maxHR - minHR).coerceAtLeast(1.0)
-            val pct = (((hr - minHR) / range).coerceIn(0.0, 1.0)).toFloat()
-            val full = (2.0 * pct - 1.0).toFloat()
-            sendOsc(Osc.int("$prefix/HR", hr))
-            sendOsc(Osc.float("$prefix/HRPercent", pct))
-            sendOsc(Osc.float("$prefix/FullHRPercent", full))
+            sendHrValue(hr)
             sendOsc(Osc.bool("$prefix/isHRConnected", true))
             sendOsc(Osc.bool("$prefix/isHRActive", true))
         } else {
@@ -498,13 +493,7 @@ class HrService : Service() {
 
         if (newHr in 20..250 && newHr != hr) {
             hr = newHr
-            val range = (maxHR - minHR).coerceAtLeast(1.0)
-            val pct = (((newHr - minHR) / range).coerceIn(0.0, 1.0)).toFloat()
-            val full = (2.0 * pct - 1.0).toFloat()
-
-            sendOsc(Osc.int("$prefix/HR", newHr))
-            sendOsc(Osc.float("$prefix/HRPercent", pct))
-            sendOsc(Osc.float("$prefix/FullHRPercent", full))
+            sendHrValue(newHr)
             if (hrMax == 0 || newHr > hrMax) {
                 hrMax = newHr
                 sendOsc(Osc.int("$prefix/HRMax", hrMax))
@@ -517,6 +506,31 @@ class HrService : Service() {
             else Logger.log("HR=$newHr")
             updateNotification()
         }
+    }
+
+    /** HRtoVRChat_OSC: HR 0..255, digits, percent against MinHR..MaxHR (default 0..255). */
+    private fun sendHrValue(bpm: Int) {
+        val hrInt = bpm.coerceIn(0, 255)
+        val digits = hrInt.toString().padStart(3, '0')
+        val hundreds = digits[0] - '0'
+        val tens = digits[1] - '0'
+        val ones = digits[2] - '0'
+        val max = maxHR.toFloat()
+        val min = minHR.toFloat()
+        val v = hrInt.toFloat()
+        val pct = when {
+            max == min -> if (v >= max) 1f else 0f
+            v > max -> 1f
+            v < min -> 0f
+            else -> (v - min) / (max - min)
+        }
+        val full = 2f * pct - 1f
+        sendOsc(Osc.int("$prefix/HR", hrInt))
+        sendOsc(Osc.int("$prefix/onesHR", ones))
+        sendOsc(Osc.int("$prefix/tensHR", tens))
+        sendOsc(Osc.int("$prefix/hundredsHR", hundreds))
+        sendOsc(Osc.float("$prefix/HRPercent", pct))
+        sendOsc(Osc.float("$prefix/FullHRPercent", full))
     }
 
     private fun sendOsc(packet: ByteArray) {
@@ -537,7 +551,9 @@ class HrService : Service() {
         val p = getSharedPreferences("config", Context.MODE_PRIVATE)
         ip = p.getString("ip", "127.0.0.1") ?: "127.0.0.1"
         port = p.getInt("port", 9000)
-        maxHR = p.getFloat("maxhr", 150f).toDouble()
+        val storedMax = p.getFloat("maxhr", 255f)
+        maxHR = if (storedMax == 150f) 255.0 else storedMax.toDouble()
+        if (storedMax == 150f) p.edit().putFloat("maxhr", 255f).apply()
         minHR = p.getFloat("minhr", 0f).toDouble()
         prefix = p.getString("prefix", "/avatar/parameters") ?: "/avatar/parameters"
         sendSteps = p.getBoolean("sendsteps", false)

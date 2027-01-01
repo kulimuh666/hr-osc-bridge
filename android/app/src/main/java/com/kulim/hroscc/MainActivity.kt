@@ -204,7 +204,12 @@ class MainActivity : Activity() {
         }
         root.addView(reachStatus)
         etPort = field(R.string.label_port, prefs.getInt("port", 9000).toString(), android.text.InputType.TYPE_CLASS_NUMBER)
-        etMax = field(R.string.label_maxhr, prefs.getFloat("maxhr", 150f).toString(), android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        var maxShown = prefs.getFloat("maxhr", 255f)
+        if (maxShown == 150f) {
+            maxShown = 255f
+            prefs.edit().putFloat("maxhr", 255f).apply()
+        }
+        etMax = field(R.string.label_maxhr, maxShown.toString(), android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL)
         etMin = field(R.string.label_minhr, prefs.getFloat("minhr", 0f).toString(), android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL)
         etPrefix = field(R.string.label_prefix, prefs.getString("prefix", "/avatar/parameters") ?: "/avatar/parameters")
         etRate = field(R.string.label_rate, prefs.getInt("rate_ms", 1000).toString(), android.text.InputType.TYPE_CLASS_NUMBER)
@@ -396,7 +401,7 @@ class MainActivity : Activity() {
         getSharedPreferences("config", Context.MODE_PRIVATE).edit()
             .putString("ip", ip)
             .putInt("port", etPort.text.toString().toIntOrNull() ?: 9000)
-            .putFloat("maxhr", etMax.text.toString().toFloatOrNull() ?: 150f)
+            .putFloat("maxhr", etMax.text.toString().toFloatOrNull() ?: 255f)
             .putFloat("minhr", etMin.text.toString().toFloatOrNull() ?: 0f)
             .putString("prefix", etPrefix.text.toString().ifEmpty { "/avatar/parameters" })
             .putInt("rate_ms", etRate.text.toString().toIntOrNull() ?: 1000)

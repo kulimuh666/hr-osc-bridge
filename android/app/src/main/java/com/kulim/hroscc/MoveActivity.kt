@@ -12,15 +12,21 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
+import android.text.InputFilter
+import android.text.InputType
 import android.view.Display
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
+import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -35,7 +41,16 @@ class MoveActivity : Activity() {
     private lateinit var pad: MovePadView
     private lateinit var sender: MoveSender
     private lateinit var sizeRow: LinearLayout
+    private lateinit var buttonPanel: LinearLayout
+    private lateinit var customList: LinearLayout
+    private lateinit var chatRow: LinearLayout
+    private lateinit var chatInput: EditText
+    private lateinit var nameInput: EditText
+    private lateinit var pathInput: EditText
+    private var customType = "i"
     private var hand = "right"
+    private val customs = mutableListOf<CustomButton>()
+    private val enabled = mutableSetOf("jump", "run", "left", "right", "voice", "chat")
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.wrap(newBase))
@@ -48,6 +63,8 @@ class MoveActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         sender = MoveSender(this)
         hand = prefs().getString("move_hand", "right") ?: "right"
+        loadButtons()
+        loadCustoms()
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -76,6 +93,12 @@ class MoveActivity : Activity() {
         )
         sizeRow.visibility = View.GONE
         root.addView(sizeRow)
+        root.addView(fullChip(R.string.move_buttons) { toggleButtons(it) })
+        buttonPanel = buildButtonPanel()
+        buttonPanel.visibility = View.GONE
+        root.addView(buttonPanel)
+        chatRow = buildChatRow()
+        root.addView(chatRow)
 
         pad = MovePadView(this)
         pad.labels = mapOf(
@@ -83,12 +106,17 @@ class MoveActivity : Activity() {
             "run" to getString(R.string.move_run),
             "left" to getString(R.string.move_left),
             "right" to getString(R.string.move_right),
+            "voice" to getString(R.string.move_voice),
         )
         pad.model = load(hand) ?: HandLayout.preset(hand)
+        pad.enabled = enabled
+        pad.customs = customs
         pad.onStick = { h, v -> sender.stick(h, v) }
         pad.onLook = { v -> sender.look(v) }
-        pad.onButton = { id, down -> sender.button(id, down) }
+        pad.onVoice = { sender.voice() }
+        pad.onButton = { id, down -> dispatchButton(id, down) }
         pad.onLaidOut = { save() }
+        applyVisibility()
         root.addView(pad, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         Logger.log("move screen hand=$hand")
@@ -119,7 +147,225 @@ class MoveActivity : Activity() {
         setBackgroundColor(0xFF1E2126.toInt())
         stateListAnimator = null
         minimumHeight = dp(44)
+        isAllCaps = false
         setOnClickListener { click(this) }
+    }
+
+    private fun fullChip(label: Int, click: (Button) -> Unit) = chip(label, click).apply {
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(4)
+            bottomMargin = dp(4)
+        }
+    }
+
+    private fun field(hint: Int): EditText = EditText(this).apply {
+        this.hint = getString(hint)
+        setHintTextColor(0xFF8E8B84.toInt())
+        setTextColor(0xFFF3F1EB.toInt())
+        setBackgroundColor(0xFF1E2126.toInt())
+        textSize = 15f
+        minimumHeight = dp(44)
+        setPadding(dp(10), dp(8), dp(10), dp(8))
+    }
+
+    private fun buildChatRow(): LinearLayout {
+        chatInput = field(R.string.move_chat_hint).apply {
+            filters = arrayOf(InputFilter.LengthFilter(144))
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            imeOptions = EditorInfo.IME_ACTION_SEND
+            setOnEditorActionListener { _, action, _ ->
+                if (action == EditorInfo.IME_ACTION_SEND) { sendChat(); true } else false
+            }
+        }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        row.addView(chatInput, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(chip(R.string.move_send) { sendChat() }, LinearLayout.LayoutParams(-2, -2).apply {
+            marginStart = dp(6)
+        })
+        return row
+    }
+
+    private fun sendChat() {
+        val text = chatInput.text?.toString()?.trim().orEmpty()
+        if (text.isEmpty()) return
+        sender.chat(text)
+        chatInput.setText("")
+    }
+
+    private fun buildButtonPanel(): LinearLayout {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        listOf(
+            "jump" to R.string.move_jump,
+            "run" to R.string.move_run,
+            "left" to R.string.move_left,
+            "right" to R.string.move_right,
+            "voice" to R.string.move_voice,
+            "chat" to R.string.move_chat,
+        ).forEach { (id, label) ->
+            panel.addView(CheckBox(this).apply {
+                text = getString(label)
+                setTextColor(0xFFF3F1EB.toInt())
+                isChecked = id in enabled
+                setOnCheckedChangeListener { _, on ->
+                    if (on) enabled.add(id) else enabled.remove(id)
+                    saveButtons()
+                    applyVisibility()
+                }
+            })
+        }
+        panel.addView(TextView(this).apply {
+            text = getString(R.string.move_custom)
+            setTextColor(0xFFE2A23B.toInt())
+            setPadding(0, dp(8), 0, dp(4))
+        })
+        nameInput = field(R.string.move_custom_name)
+        pathInput = field(R.string.move_custom_path)
+        panel.addView(nameInput)
+        panel.addView(pathInput)
+        val addRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val typeButton = chip(R.string.move_type_i) { cycleType(it) }
+        addRow.addView(typeButton, LinearLayout.LayoutParams(0, -2, 1f))
+        addRow.addView(chip(R.string.move_custom_add) { addCustom() }, LinearLayout.LayoutParams(0, -2, 1f))
+        panel.addView(addRow)
+        customList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        panel.addView(customList)
+        refreshCustomList()
+        return panel
+    }
+
+    private fun cycleType(button: Button) {
+        customType = when (customType) {
+            "i" -> "f"
+            "f" -> "b"
+            else -> "i"
+        }
+        button.text = getString(when (customType) {
+            "f" -> R.string.move_type_f
+            "b" -> R.string.move_type_b
+            else -> R.string.move_type_i
+        })
+    }
+
+    private fun addCustom() {
+        val label = nameInput.text?.toString()?.trim().orEmpty()
+        val path = pathInput.text?.toString()?.trim().orEmpty()
+        if (label.isEmpty() || !path.matches(Regex("^/[A-Za-z0-9_./-]+$"))) {
+            Toast.makeText(this, R.string.move_custom_bad, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (customs.size >= 12) return
+        val id = "u" + System.currentTimeMillis().toString(36)
+        customs.add(CustomButton(id, label, path, customType))
+        enabled.add(id)
+        pad.model.extra.getOrPut(id) { Widget(0.34f, 0.28f + customs.size * 0.08f, 0.13f) }
+        nameInput.setText("")
+        pathInput.setText("")
+        saveCustoms()
+        saveButtons()
+        save()
+        refreshCustomList()
+        applyVisibility()
+    }
+
+    private fun refreshCustomList() {
+        if (!::customList.isInitialized) return
+        customList.removeAllViews()
+        customs.forEach { button ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            row.addView(TextView(this).apply {
+                text = "${button.label}  ${button.path}  ${typeName(button.type)}"
+                setTextColor(0xFFF3F1EB.toInt())
+                textSize = 13f
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(chip(R.string.btn_stop) {
+                customs.removeAll { it.id == button.id }
+                enabled.remove(button.id)
+                pad.model.extra.remove(button.id)
+                saveCustoms()
+                saveButtons()
+                save()
+                refreshCustomList()
+                applyVisibility()
+            })
+            customList.addView(row)
+        }
+    }
+
+    private fun typeName(type: String) = getString(when (type) {
+        "f" -> R.string.move_type_f
+        "b" -> R.string.move_type_b
+        else -> R.string.move_type_i
+    })
+
+    private fun toggleButtons(button: Button) {
+        val open = buttonPanel.visibility != View.VISIBLE
+        buttonPanel.visibility = if (open) View.VISIBLE else View.GONE
+        button.text = getString(if (open) R.string.move_done else R.string.move_buttons)
+    }
+
+    private fun applyVisibility() {
+        if (!::pad.isInitialized) return
+        pad.enabled = enabled
+        pad.customs = customs
+        pad.labels = pad.labels + customs.associate { it.id to it.label }
+        chatRow.visibility = if ("chat" in enabled) View.VISIBLE else View.GONE
+        pad.invalidate()
+    }
+
+    private fun dispatchButton(id: String, down: Boolean) {
+        val custom = customs.find { it.id == id }
+        if (custom != null) sender.custom(custom.path, custom.type, down)
+        else sender.button(id, down)
+    }
+
+    private fun loadButtons() {
+        val raw = prefs().getString("move_buttons", null) ?: return
+        enabled.clear()
+        enabled.addAll(raw.split(',').filter { it.isNotBlank() })
+    }
+
+    private fun saveButtons() {
+        prefs().edit().putString("move_buttons", enabled.joinToString(",")).apply()
+    }
+
+    private fun loadCustoms() {
+        customs.clear()
+        val raw = prefs().getString("move_custom", null) ?: return
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                customs.add(CustomButton(
+                    o.getString("id"),
+                    o.getString("label"),
+                    o.getString("path"),
+                    o.optString("type", "i"),
+                ))
+            }
+        } catch (e: Exception) {
+            Logger.log("ERROR: move custom list unreadable: ${e.javaClass.simpleName}")
+        }
+    }
+
+    private fun saveCustoms() {
+        val arr = JSONArray()
+        customs.forEach {
+            arr.put(JSONObject()
+                .put("id", it.id)
+                .put("label", it.label)
+                .put("path", it.path)
+                .put("type", it.type))
+        }
+        prefs().edit().putString("move_custom", arr.toString()).apply()
     }
 
     private fun toggleArrange(button: Button) {
@@ -187,6 +433,8 @@ class MoveActivity : Activity() {
     }
 
     private fun save() {
+        val keep = customs.map { it.id }.toSet()
+        pad.model.extra.keys.retainAll(keep)
         prefs().edit().putString(key(hand), pad.model.toJson()).apply()
     }
 
@@ -203,6 +451,8 @@ class MoveActivity : Activity() {
         super.onDestroy()
     }
 }
+
+private class CustomButton(val id: String, val label: String, val path: String, val type: String)
 
 private class Widget(
     var x: Float,
@@ -222,6 +472,8 @@ private class HandLayout(
     val left: Widget,
     val right: Widget,
     val look: Widget,
+    val voice: Widget,
+    val extra: MutableMap<String, Widget> = mutableMapOf(),
 ) {
     fun get(id: String): Widget = when (id) {
         "stick" -> stick
@@ -229,7 +481,9 @@ private class HandLayout(
         "run" -> run
         "left" -> left
         "right" -> right
-        else -> look
+        "voice" -> voice
+        "look" -> look
+        else -> extra.getOrPut(id) { Widget(0.30f, 0.36f, 0.13f) }
     }
 
     fun visible(): List<String> {
@@ -246,17 +500,22 @@ private class HandLayout(
         o.put("span", span.toDouble())
         o.put("turn", turn)
         o.put("selected", selected)
-        for (id in listOf("stick", "jump", "run", "left", "right", "look")) {
+        for (id in listOf("stick", "jump", "run", "left", "right", "look", "voice")) {
             val w = get(id)
-            o.put(id, JSONObject()
-                .put("x", w.x.toDouble())
-                .put("y", w.y.toDouble())
-                .put("s", w.s.toDouble())
-                .put("w", w.w.toDouble())
-                .put("h", w.h.toDouble()))
+            o.put(id, widgetJson(w))
         }
+        val extras = JSONObject()
+        extra.forEach { (id, w) -> extras.put(id, widgetJson(w)) }
+        o.put("extra", extras)
         return o.toString()
     }
+
+    private fun widgetJson(w: Widget) = JSONObject()
+        .put("x", w.x.toDouble())
+        .put("y", w.y.toDouble())
+        .put("s", w.s.toDouble())
+        .put("w", w.w.toDouble())
+        .put("h", w.h.toDouble())
 
     companion object {
         fun preset(hand: String): HandLayout {
@@ -272,6 +531,7 @@ private class HandLayout(
                 left = Widget(x(0.48f), 0.54f, 0.15f),
                 right = Widget(x(0.84f), 0.60f, 0.14f),
                 look = Widget(x(0.66f), 0.48f, 0.16f, 0.46f, 0.13f),
+                voice = Widget(x(0.86f), 0.38f, 0.14f),
             )
         }
 
@@ -287,11 +547,32 @@ private class HandLayout(
                     j.optDouble("h", 0.0).toFloat(),
                 )
             }
+            fun optW(name: String, fallback: Widget): Widget =
+                if (o.has(name)) w(name) else fallback
+            val extra = mutableMapOf<String, Widget>()
+            val ex = o.optJSONObject("extra")
+            if (ex != null) {
+                val keys = ex.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val j = ex.getJSONObject(k)
+                    extra[k] = Widget(
+                        j.getDouble("x").toFloat(),
+                        j.getDouble("y").toFloat(),
+                        j.getDouble("s").toFloat(),
+                        j.optDouble("w", 0.0).toFloat(),
+                        j.optDouble("h", 0.0).toFloat(),
+                    )
+                }
+            }
             HandLayout(
                 o.optDouble("span", 0.52).toFloat(),
                 o.optString("turn", "buttons"),
                 o.optString("selected", "stick"),
-                w("stick"), w("jump"), w("run"), w("left"), w("right"), w("look"),
+                w("stick"), w("jump"), w("run"), w("left"), w("right"),
+                optW("look", Widget(0.66f, 0.48f, 0.16f, 0.46f, 0.13f)),
+                optW("voice", Widget(0.86f, 0.38f, 0.14f)),
+                extra,
             )
         } catch (e: Exception) {
             Logger.log("ERROR: move layout unreadable: ${e.javaClass.simpleName}")
@@ -303,9 +584,12 @@ private class HandLayout(
 private class MovePadView(context: Context) : View(context) {
     lateinit var model: HandLayout
     var arranging = false
+    var enabled: Set<String> = emptySet()
+    var customs: List<CustomButton> = emptyList()
     var labels: Map<String, String> = emptyMap()
     var onStick: (Float, Float) -> Unit = { _, _ -> }
     var onLook: (Float) -> Unit = {}
+    var onVoice: () -> Unit = {}
     var onButton: (String, Boolean) -> Unit = { _, _ -> }
     var onLaidOut: () -> Unit = {}
 
@@ -338,6 +622,19 @@ private class MovePadView(context: Context) : View(context) {
         strokeWidth = 3f
     }
 
+    private fun shown(): List<String> {
+        val ids = mutableListOf("stick")
+        if ("jump" in enabled) ids.add("jump")
+        if ("run" in enabled) ids.add("run")
+        if (model.turn == "axis") ids.add("look") else {
+            if ("left" in enabled) ids.add("left")
+            if ("right" in enabled) ids.add("right")
+        }
+        if ("voice" in enabled) ids.add("voice")
+        customs.forEach { if (it.id in enabled) ids.add(it.id) }
+        return ids
+    }
+
     private fun m() = min(width, height).toFloat()
 
     private fun box(id: String): RectF {
@@ -350,7 +647,7 @@ private class MovePadView(context: Context) : View(context) {
     }
 
     private fun hit(x: Float, y: Float): String? {
-        for (id in model.visible().asReversed()) {
+        for (id in shown().asReversed()) {
             val b = box(id)
             val ok = if (id == "stick") {
                 hypot(x - b.centerX(), y - b.centerY()) <= b.width() / 2f
@@ -376,7 +673,7 @@ private class MovePadView(context: Context) : View(context) {
         val st = box("stick")
         val rad = model.span * m()
         canvas.drawCircle(st.centerX(), st.centerY(), rad, reach)
-        for (id in model.visible()) {
+        for (id in shown()) {
             val b = box(id)
             if (id == "stick") {
                 canvas.drawCircle(b.centerX(), b.centerY(), b.width() / 2f, well)
@@ -478,6 +775,7 @@ private class MovePadView(context: Context) : View(context) {
                 lookX = nx * half * 0.72f
                 onLook(nx)
             }
+            "voice" -> if (first) onVoice()
             else -> if (first && id !in down) {
                 down.add(id)
                 onButton(id, true)
@@ -539,6 +837,33 @@ private class MoveSender(context: Context) {
             else -> return
         }
         send(Osc.int(addr, if (down) 1 else 0))
+    }
+
+    fun voice() {
+        send(Osc.int("/input/Voice", 1))
+        handler.postDelayed({
+            if (!closed) send(Osc.int("/input/Voice", 0))
+        }, 80)
+    }
+
+    fun chat(text: String) {
+        val clipped = text.trim().take(144)
+        if (clipped.isEmpty()) return
+        send(Osc.chatbox(clipped, sendNow = true, notify = true))
+        Logger.log("move chatbox ${clipped.length} chars")
+    }
+
+    fun custom(path: String, type: String, down: Boolean) {
+        if (!path.matches(Regex("^/[A-Za-z0-9_./-]+$"))) {
+            Logger.log("ERROR: move custom path rejected")
+            return
+        }
+        val packet = when (type) {
+            "f" -> Osc.float(path, if (down) 1f else 0f)
+            "b" -> Osc.bool(path, down)
+            else -> Osc.int(path, if (down) 1 else 0)
+        }
+        send(packet)
     }
 
     private fun send(packet: ByteArray) {

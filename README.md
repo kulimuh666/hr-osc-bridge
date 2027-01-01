@@ -47,6 +47,10 @@ Die Bewegung sitzt auf einem eigenen Bildschirm (Button Bewegung). Sie nutzt die
 | `/input/Run` | `i` | 1 solange Rennen gehalten ist, 0 beim Loslassen | schneller |
 | `/input/ComfortLeft` | `i` | nur bei Drehen: Tasten. 1 gedrückt, 0 losgelassen | Snap links, nur VR |
 | `/input/ComfortRight` | `i` | wie `ComfortLeft`, nach rechts | Snap rechts, nur VR |
+| `/input/Voice` | `i` | Antippen sendet 1, 80 ms später 0 | Stummschaltung. Mit Toggle Voice an kippt der Wechsel 0→1. Solange 1 anliegt, geht Stumm über Controller oder Tastatur nicht. Ist Toggle Voice aus, gilt 0 als stumm und 1 als offen |
+| `/chatbox/input` | `s` `T` `T` | beim Tippen auf Senden, Text höchstens 144 Zeichen UTF-8 | erstes T sendet sofort, zweites T spielt den Ton. Die Bools sind nur Typ-Tags, ohne Datenbyte |
+
+Eigene Tasten senden denselben Pfad, den du einträgst. Int ist 1 gedrückt und 0 losgelassen, Float 1.0 und 0.0, Bool `T` und `F`. Tasten blendet die festen Tasten ein oder aus. Der Stick bleibt. Die Anordnung bleibt je Hand gespeichert.
 
 IP, Port, MinHR, MaxHR, Prefix und das Intervall (200 bis 60000 ms) stellst du in der App ein. Die Oberfläche ist Deutsch, Englisch und Französisch; die Sprache sitzt auf dem Startbildschirm. Die Parameternamen bleiben in jeder Sprache gleich.
 

@@ -87,25 +87,32 @@ class HrService : Service() {
     private var hrMin = 0
     private var hrMax = 0
 
-    private var beatToggle = false
-    private var lastBeatToggleMs = 0L
+    private var beatHigh = false
+
+    /** Same pulse as HRtoVRChat_OSC: false, wait 60/(HR-0.2) s, true for 100 ms. */
+    private fun scheduleBeat(goHigh: Boolean, delayMs: Long) {
+        handler.postDelayed({
+            if (!running) return@postDelayed
+            if (goHigh) {
+                if (hr <= 0) {
+                    scheduleBeat(false, 1000)
+                    return@postDelayed
+                }
+                beatHigh = true
+                sendHandler?.post { sendOsc(Osc.bool("$prefix/isHRBeat", true)) }
+                scheduleBeat(false, 100)
+            } else {
+                beatHigh = false
+                sendHandler?.post { sendOsc(Osc.bool("$prefix/isHRBeat", false)) }
+                val hrNow = hr
+                val waitMs = if (hrNow > 0) (60000.0 / (hrNow - 0.2)).toLong().coerceAtLeast(1) else 1000L
+                scheduleBeat(true, waitMs)
+            }
+        }, delayMs)
+    }
     private var lastStepsSent = -1
     private var lastBatterySent = -1
     private var stepBaseline = -1 // -1 = noch nicht initialisiert (Zaehlerstand bei Programmstart)
-
-    private val beatRunnable = object : Runnable {
-        override fun run() {
-            if (!running) return
-            val period = if (hr > 30) 60000L / hr else 1000L
-            val now = System.currentTimeMillis()
-            if (now - lastBeatToggleMs >= period) {
-                lastBeatToggleMs = now
-                beatToggle = !beatToggle
-                sendHandler?.post { sendOsc(Osc.bool("$prefix/isHRBeat", beatToggle)) }
-            }
-            handler.postDelayed(this, 250)
-        }
-    }
 
     // Periodischer Full-State-Resend zur eingestellten Aktualisierungsrate
     private val resender = object : Runnable {
@@ -249,7 +256,7 @@ class HrService : Service() {
             Logger.log("ERROR: step sensor ${e.javaClass.simpleName}: ${e.message}")
         }
 
-        handler.post(beatRunnable)
+        handler.post { scheduleBeat(false, 0) }
         handler.post(resender)
 
         val btManager = getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager

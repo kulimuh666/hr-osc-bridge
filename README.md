@@ -29,7 +29,7 @@ Der Prefix ist einstellbar, Voreinstellung `/avatar/parameters`. Die Adresse ist
 | `FullHRPercent` | `f` | zusammen mit `HR` | `2 × HRPercent − 1`, also −1 bis 1 |
 | `HRMin` | `i` | beim neuen Tiefstwert seit App-Start, danach im Intervall, solange der Wert > 0 | tiefste gemessene HR. 0 heißt „noch keine“ und wird nicht gesendet |
 | `HRMax` | `i` | wie `HRMin`, für den Höchstwert | höchste gemessene HR |
-| `isHRBeat` | `T`/`F` | kippt, sobald eine Schlagperiode um ist: `60000 / HR` ms, bei HR ≤ 30 jede Sekunde | Herzschlag-Takt. Wechselt nur zwischen true und false |
+| `isHRBeat` | `T`/`F` | einmal pro Schlag: `false`, dann Pause `60 / (HR - 0.2)` Sekunden, dann `true` für 100 ms | gleicher Takt wie HRtoVRChat_OSC. Nicht bei jedem Wechsel kippen |
 | `isHRConnected` | `T`/`F` | true, sobald der Heart-Rate-Service der Uhr hängt; false bei Trennung. Im Intervall nur true, wenn verbunden und HR > 0 | BLE-Verbindung |
 | `isHRActive` | `T`/`F` | immer im selben Moment wie `isHRConnected` | kein eigener Zustand |
 | `Steps` | `i` | nur mit „Steps mitsenden“. Bei jeder Änderung und im Intervall | Schritte des Handys seit App-Start, nicht die der Uhr |

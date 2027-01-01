@@ -36,6 +36,18 @@ Der Prefix ist einstellbar, Voreinstellung `/avatar/parameters`. Die Adresse ist
 | `Battery` | `i` | nur mit „Akku mitsenden“. Bei Änderung und im Intervall | Akkustand des Handys in Prozent, nicht der der Uhr |
 | `isCharging` | `T`/`F` | zusammen mit `Battery` | true, wenn das Handy am Kabel hängt |
 
+Die Bewegung sitzt auf einem eigenen Bildschirm (Button Bewegung). Sie nutzt dieselbe IP und denselben Port, aber nicht den Avatar-Prefix. Die Anordnung wird für die linke und die rechte Hand getrennt gespeichert.
+
+| Adresse | Typ | Wann es rausgeht | Wert |
+|---|---|---|---|
+| `/input/Vertical` | `f` | beim Schieben des Sticks, und 0 beim Loslassen | −1 bis 1, oben ist + |
+| `/input/Horizontal` | `f` | zusammen mit `Vertical` | −1 bis 1, rechts ist + |
+| `/input/LookHorizontal` | `f` | nur bei Drehen: Achse. 0 beim Loslassen | −1 bis 1 |
+| `/input/Jump` | `i` | 1 solange Sprung gehalten ist, 0 beim Loslassen | Sprung |
+| `/input/Run` | `i` | 1 solange Rennen gehalten ist, 0 beim Loslassen | schneller |
+| `/input/ComfortLeft` | `i` | nur bei Drehen: Tasten. 1 gedrückt, 0 losgelassen | Snap links, nur VR |
+| `/input/ComfortRight` | `i` | wie `ComfortLeft`, nach rechts | Snap rechts, nur VR |
+
 IP, Port, MinHR, MaxHR, Prefix und das Intervall (200 bis 60000 ms) stellst du in der App ein. Die Oberfläche ist Deutsch, Englisch und Französisch; die Sprache sitzt auf dem Startbildschirm. Die Parameternamen bleiben in jeder Sprache gleich.
 
 **Einrichten**
@@ -56,7 +68,7 @@ The app is not tied to one phone. It runs on any Android 8.0 or newer with Bluet
 
 The watch has to share heart rate over the standard profile (Bluetooth Heart Rate, UUID `180D`). That is the same broadcast chest straps and many watches offer, for example Polar, Garmin or Wahoo. A Huawei Watch 5 can do it, but only in power-saving mode: App list → Settings → Heart rate broadcast → on. On other watches the switch has another name. The steps are under Help → Watches and in docs/watches.md. If a watch shares heart rate only through its own protocol and not through `180D`, the app will not see it.
 
-The parameter names, OSC types and the moment each one is sent are in the table above. They are not translated. You can change the prefix, the PC's IP, the port, min, max and the interval (200 to 60000 ms). Steps and battery are the phone's, and each can be turned off. The app is German, English and French; pick the language on the start screen.
+The parameter names, OSC types and the moment each one is sent are in the table above. They are not translated. Movement is a separate screen. It uses the same IP and port, not the avatar prefix. Left-hand and right-hand layouts are stored apart. You can change the prefix, the PC's IP, the port, min, max and the interval (200 to 60000 ms). Steps and battery are the phone's, and each can be turned off. The app is German, English and French; pick the language on the start screen.
 
 **Setup**
 
@@ -76,7 +88,7 @@ L'appli n'est pas liée à un téléphone. Elle tourne sur tout Android 8.0 ou p
 
 La montre doit partager le pouls via le profil standard (Bluetooth Heart Rate, UUID `180D`). C'est la même diffusion que proposent les ceintures pectorales et beaucoup de montres, par exemple Polar, Garmin ou Wahoo. La Huawei Watch 5 le peut, mais seulement en mode économie d'énergie : liste des applis → réglages → diffusion du pouls → activée. Sur les autres montres, l'interrupteur porte un autre nom. Les étapes sont sous Aide → Montres et dans docs/watches.md. Si une montre ne partage le pouls que par son propre protocole et pas via `180D`, l'appli ne la voit pas.
 
-Les noms, les types OSC et le moment d'envoi sont dans le tableau plus haut. Ils ne sont pas traduits. Préfixe, IP du PC, port, min, max et intervalle (200 à 60000 ms) se règlent dans l'appli. Les pas et la batterie sont ceux du téléphone, et chacun peut être coupé. L'appli est en allemand, anglais et français ; la langue se choisit à l'écran de démarrage.
+Les noms, les types OSC et le moment d'envoi sont dans le tableau plus haut. Ils ne sont pas traduits. Le mouvement est un écran à part. Il utilise la même IP et le même port, pas le préfixe avatar. La disposition de la main gauche et de la main droite est enregistrée séparément. Préfixe, IP du PC, port, min, max et intervalle (200 à 60000 ms) se règlent dans l'appli. Les pas et la batterie sont ceux du téléphone, et chacun peut être coupé. L'appli est en allemand, anglais et français ; la langue se choisit à l'écran de démarrage.
 
 **Mise en route**
 

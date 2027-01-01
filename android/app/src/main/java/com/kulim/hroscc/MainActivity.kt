@@ -207,6 +207,13 @@ class MainActivity : Activity() {
         row.addView(help, LinearLayout.LayoutParams(-2, -2))
         root.addView(row)
 
+        val move = Button(this).apply {
+            text = getString(R.string.btn_move)
+            ghostBtn(this)
+            setOnClickListener { startActivity(Intent(this@MainActivity, MoveActivity::class.java)) }
+        }
+        root.addView(move, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+
         // ---- Status ----
         statusView = TextView(this).apply {
             setPadding(0, dp(20), 0, dp(8))

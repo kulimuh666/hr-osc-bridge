@@ -189,6 +189,20 @@ class MainActivity : Activity() {
             setPadding(0, dp(6), 0, 0)
         })
 
+        val move = Button(this).apply {
+            text = getString(R.string.btn_move)
+            primaryBtn(this)
+            setOnClickListener {
+                try {
+                    startActivity(Intent(this@MainActivity, MoveActivity::class.java))
+                } catch (e: Exception) {
+                    Logger.log("ERROR: move open ${e.javaClass.simpleName}: ${e.message}")
+                    Toast.makeText(this@MainActivity, e.javaClass.simpleName, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        root.addView(move, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+
         // ---- OSC config ----
         etIp = field(R.string.label_ip, prefs.getString("ip", "192.168.1.109") ?: "192.168.1.109")
         val reachBtn = Button(this).apply {
@@ -333,27 +347,7 @@ class MainActivity : Activity() {
                 Logger.log("ERROR: menu background ${e.javaClass.simpleName}: ${e.message}")
             }
         }
-        val move = Button(this).apply {
-            text = getString(R.string.btn_move)
-            primaryBtn(this)
-            setOnClickListener {
-                try {
-                    startActivity(Intent(this@MainActivity, MoveActivity::class.java))
-                } catch (e: Exception) {
-                    Logger.log("ERROR: move open ${e.javaClass.simpleName}: ${e.message}")
-                    Toast.makeText(this@MainActivity, e.javaClass.simpleName, Toast.LENGTH_LONG).show()
-                }
-            }
-        }
-        val column = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-            addView(move, LinearLayout.LayoutParams(-1, -2).apply {
-                val m = dp(12)
-                setMargins(m, 0, m, m)
-            })
-        }
-        frame.addView(column)
+        frame.addView(scroll)
         setContentView(frame)
 
         if (prefs.getString("ip", null) == null) {

@@ -13,7 +13,7 @@ HR OSC Bridge sendet deine Herzfrequenz von der Uhr (oder jedem BLE-Fitnessgerä
 **Funktionen**
 - Herzfrequenz von jedem Gerät, das den Puls über Bluetooth Heart Rate teilt (UUID 180D): Huawei Watch 5 (nur im Energiesparmodus), Polar, Garmin, Wahoo und andere Uhren mit Puls-Broadcast
 - Läuft auf jedem Android ab 8.0 mit Bluetooth LE, nicht an ein Handy gebunden
-- OSC 1.0, Prefix einstellbar (Standard /avatar/parameters): HR (int, bpm), HRPercent (float, 0..1 aus MinHR/MaxHR), FullHRPercent (float, −1..1), HRMin/HRMax (int, Extremwerte seit App-Start, 0 wird nicht gesendet), isHRBeat (bool T/F, kippt jede Schlagperiode), isHRConnected und isHRActive (bool, immer zusammen)
+- OSC 1.0, Prefix einstellbar (Standard /avatar/parameters): HR (int, bpm), HRPercent (float, 0..1 aus MinHR/MaxHR), FullHRPercent (float, −1..1), SessionHRMin/SessionHRMax (int, Extremwerte seit App-Start, 0 wird nicht gesendet), isHRBeat (bool T/F, kippt jede Schlagperiode), isHRConnected und isHRActive (bool, immer zusammen)
 - Bewegung auf einem eigenen Bildschirm, eine Hand. Anordnung für linke und rechte Hand getrennt gespeichert. Dieselbe IP und derselbe Port, nicht der Avatar-Prefix. /input/Vertical und /input/Horizontal (float −1..1, 0 beim Loslassen), /input/LookHorizontal (float, nur bei Drehen: Achse), /input/Jump, /input/Run, /input/ComfortLeft, /input/ComfortRight (int 1 gehalten, 0 losgelassen; Comfort nur in VR). /input/Voice (int 1, 80 ms später 0). /chatbox/input (Text UTF-8 bis 144 Zeichen, sofort senden, Ton an). Eigene Tasten: Pfad plus Int, Float, Bool oder Toggle. /input/Run ist ein Toggle.
 - Optional: Steps (int, Schritte des Handys seit App-Start), Battery (int, Akku des Handys in Prozent), isCharging (bool)
 - Min/Max-Herzfrequenz der Session (0 wird ignoriert)
@@ -47,7 +47,7 @@ HR OSC Bridge envoie la fréquence cardiaque de la montre (ou de tout appareil B
 **Fonctions**
 - Fréquence cardiaque de tout appareil qui la partage via Bluetooth Heart Rate (UUID 180D) : Huawei Watch 5 (uniquement en mode économie d'énergie), Polar, Garmin, Wahoo et autres montres avec diffusion du pouls
 - Tourne sur tout Android 8.0 ou plus récent avec Bluetooth LE, pas liée à un téléphone
-- OSC 1.0, préfixe réglable (par défaut /avatar/parameters) : HR (int, bpm), HRPercent (float, 0..1 selon MinHR/MaxHR), FullHRPercent (float, −1..1), HRMin/HRMax (int, extrêmes depuis le lancement, 0 n'est pas envoyé), isHRBeat (bool T/F, bascule à chaque période), isHRConnected et isHRActive (bool, toujours ensemble)
+- OSC 1.0, préfixe réglable (par défaut /avatar/parameters) : HR (int, bpm), HRPercent (float, 0..1 selon MinHR/MaxHR), FullHRPercent (float, −1..1), SessionHRMin/SessionHRMax (int, extrêmes depuis le lancement, 0 n'est pas envoyé), isHRBeat (bool T/F, bascule à chaque période), isHRConnected et isHRActive (bool, toujours ensemble)
 - Mouvement sur un écran à part, une seule main. Disposition enregistrée séparément pour la main gauche et la main droite. Même IP et même port, pas le préfixe avatar. /input/Vertical et /input/Horizontal (float −1..1, 0 au relâchement), /input/LookHorizontal (float, seulement Tourner : axe), /input/Jump, /input/Run, /input/ComfortLeft, /input/ComfortRight (int 1 tenu, 0 relâché ; Comfort seulement en VR). /input/Voice (int 1, puis 0 après 80 ms). /chatbox/input (texte UTF-8, 144 caractères, envoi immédiat, son activé). Touches perso : chemin plus Int, Float ou Bool.
 - En option : Steps (int, pas du téléphone depuis le lancement), Battery (int, batterie du téléphone en %), isCharging (bool)
 - Fréquence, IP, port et préfixe OSC réglables
@@ -80,7 +80,7 @@ HR OSC Bridge sends your heart rate from your watch (or any BLE fitness device) 
 **Features**
 - Heart rate from any device that shares it over Bluetooth Heart Rate (UUID 180D): Huawei Watch 5 (power-saving mode only), Polar, Garmin, Wahoo and other watches with heart-rate broadcast
 - Runs on any Android 8.0 or newer with Bluetooth LE, not tied to one phone
-- OSC 1.0, configurable prefix (default /avatar/parameters): HR (int, bpm), HRPercent (float, 0..1 from MinHR/MaxHR), FullHRPercent (float, −1..1), HRMin/HRMax (int, extremes since app start, 0 is not sent), isHRBeat (bool T/F, flips every beat period), isHRConnected and isHRActive (bool, always sent together)
+- OSC 1.0, configurable prefix (default /avatar/parameters): HR (int, bpm), HRPercent (float, 0..1 from MinHR/MaxHR), FullHRPercent (float, −1..1), SessionHRMin/SessionHRMax (int, extremes since app start, 0 is not sent), isHRBeat (bool T/F, flips every beat period), isHRConnected and isHRActive (bool, always sent together)
 - Movement on its own screen, one hand. Left-hand and right-hand layouts are stored apart. Same IP and port, not the avatar prefix. /input/Vertical and /input/Horizontal (float −1..1, 0 on release), /input/LookHorizontal (float, only with Turn: axis), /input/Jump, /input/Run, /input/ComfortLeft, /input/ComfortRight (int 1 while held, 0 on release; Comfort is VR only). /input/Voice (int 1, then 0 after 80 ms). /chatbox/input (UTF-8 text up to 144 characters, sent immediately, sound on). Custom buttons: path plus Int, Float or Bool.
 - Optional: Steps (int, phone steps since app start), Battery (int, phone battery percent), isCharging (bool)
 - Session min/max heart rate (0 is ignored)

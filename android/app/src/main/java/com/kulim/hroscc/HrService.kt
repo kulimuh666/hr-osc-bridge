@@ -52,6 +52,8 @@ class HrService : Service() {
     companion object {
         @Volatile var discoveredDevices: MutableMap<String, HrDevice> = java.util.concurrent.ConcurrentHashMap()
         @Volatile var hr: Int = 0
+        @Volatile var sessionMin: Int = 0
+        @Volatile var sessionMax: Int = 0
         @Volatile var connected: Boolean = false
         @Volatile var steps: Int = 0
         @Volatile var stepsSince: Int = 0
@@ -133,8 +135,8 @@ class HrService : Service() {
             sendOsc(Osc.bool("$prefix/isHRActive", false))
         }
         if (sendSteps && stepsValid) sendOsc(Osc.int("$prefix/Steps", stepsSince))
-        if (hrMin > 0) sendOsc(Osc.int("$prefix/HRMin", hrMin))
-        if (hrMax > 0) sendOsc(Osc.int("$prefix/HRMax", hrMax))
+        if (sessionMin > 0) sendOsc(Osc.int("$prefix/SessionHRMin", sessionMin))
+        if (sessionMax > 0) sendOsc(Osc.int("$prefix/SessionHRMax", sessionMax))
         if (sendBattery && battery >= 0) {
             sendOsc(Osc.int("$prefix/Battery", battery))
             sendOsc(Osc.bool("$prefix/isCharging", charging))
@@ -496,11 +498,13 @@ class HrService : Service() {
             sendHrValue(newHr)
             if (hrMax == 0 || newHr > hrMax) {
                 hrMax = newHr
-                sendOsc(Osc.int("$prefix/HRMax", hrMax))
+                sessionMax = hrMax
+                sendOsc(Osc.int("$prefix/SessionHRMax", hrMax))
             }
             if (hrMin == 0 || newHr < hrMin) {
                 hrMin = newHr
-                sendOsc(Osc.int("$prefix/HRMin", hrMin))
+                sessionMin = hrMin
+                sendOsc(Osc.int("$prefix/SessionHRMin", hrMin))
             }
             if (rrCount > 0) Logger.log("HR=$newHr (RR intervals: $rrCount)")
             else Logger.log("HR=$newHr")
@@ -613,6 +617,10 @@ class HrService : Service() {
     @SuppressLint("MissingPermission")
     private fun stopEverything() {
         running = false
+        hrMin = 0
+        hrMax = 0
+        sessionMin = 0
+        sessionMax = 0
         handler.removeCallbacksAndMessages(null)
         try { scanner?.stopScan(scanCallback) } catch (_: Exception) {}
         try { gatt?.close() } catch (_: Exception) {}

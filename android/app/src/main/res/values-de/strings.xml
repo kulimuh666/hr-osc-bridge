@@ -75,6 +75,11 @@
     <string name="version_fmt">HR OSC Bridge v%1$s</string>
 
     <string name="toast_first_run">Ziel-IP eintragen und Start drücken.\nUhr: Einstellungen → Herzfrequenz-Broadcast an.</string>
+    <string name="btn_reach">Prüfen</string>
+    <string name="reach_checking">Prüfe Ping …</string>
+    <string name="reach_ok">PC antwortet auf Ping. Ob OSC lauscht, sagt das nicht.</string>
+    <string name="reach_fail">Keine Ping-Antwort. OSC kann trotzdem ankommen, wenn der PC Ping blockt.</string>
+    <string name="reach_bad_ip">Ungültige IP</string>
     <string name="toast_invalid_ip">Ungültige IP</string>
     <string name="toast_no_bt">Kein Bluetooth verfügbar</string>
 

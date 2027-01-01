@@ -47,6 +47,7 @@ class MainActivity : Activity() {
     private lateinit var logView: TextView
     private lateinit var startStop: Button
     private lateinit var etIp: EditText
+    private lateinit var reachStatus: TextView
     private lateinit var etPort: EditText
     private lateinit var etMax: EditText
     private lateinit var etMin: EditText
@@ -109,6 +110,38 @@ class MainActivity : Activity() {
         t.setPadding(0, dp(22), 0, dp(4))
     }
 
+    private fun checkTarget() {
+        val ip = etIp.text?.toString()?.trim().orEmpty()
+        val parts = ip.split('.')
+        val valid = parts.size == 4 && parts.all { p -> p.toIntOrNull()?.let { it in 0..255 } == true }
+        if (!valid) {
+            reachStatus.text = getString(R.string.reach_bad_ip)
+            reachStatus.setTextColor(0xFFF87171.toInt())
+            return
+        }
+        reachStatus.text = getString(R.string.reach_checking)
+        reachStatus.setTextColor(C_DIM)
+        Thread {
+            val ok = ping(ip)
+            runOnUiThread {
+                reachStatus.text = getString(if (ok) R.string.reach_ok else R.string.reach_fail)
+                reachStatus.setTextColor(if (ok) C_GREEN else 0xFFF87171.toInt())
+                Logger.log(if (ok) "reach $ip ok" else "reach $ip no reply")
+            }
+        }.start()
+    }
+
+    private fun ping(ip: String): Boolean = try {
+        val proc = ProcessBuilder("ping", "-c", "1", "-W", "2", ip)
+            .redirectErrorStream(true)
+            .start()
+        val out = proc.inputStream.bufferedReader().readText()
+        proc.waitFor() == 0 && (out.contains("bytes from") || out.contains("1 received") || out.contains("1 packets received"))
+    } catch (e: Exception) {
+        Logger.log("ERROR: ping ${e.javaClass.simpleName}: ${e.message}")
+        false
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Logger.init(filesDir)
@@ -158,6 +191,18 @@ class MainActivity : Activity() {
 
         // ---- OSC config ----
         etIp = field(R.string.label_ip, prefs.getString("ip", "192.168.1.109") ?: "192.168.1.109")
+        val reachBtn = Button(this).apply {
+            text = getString(R.string.btn_reach)
+            ghostBtn(this)
+            setOnClickListener { checkTarget() }
+        }
+        root.addView(reachBtn, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(8) })
+        reachStatus = TextView(this).apply {
+            textSize = 13f
+            setTextColor(C_DIM)
+            setPadding(0, dp(6), 0, 0)
+        }
+        root.addView(reachStatus)
         etPort = field(R.string.label_port, prefs.getInt("port", 9000).toString(), android.text.InputType.TYPE_CLASS_NUMBER)
         etMax = field(R.string.label_maxhr, prefs.getFloat("maxhr", 150f).toString(), android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL)
         etMin = field(R.string.label_minhr, prefs.getFloat("minhr", 0f).toString(), android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL)
@@ -207,13 +252,6 @@ class MainActivity : Activity() {
         row.addView(help, LinearLayout.LayoutParams(-2, -2))
         root.addView(row)
 
-        val move = Button(this).apply {
-            text = getString(R.string.btn_move)
-            ghostBtn(this)
-            setOnClickListener { startActivity(Intent(this@MainActivity, MoveActivity::class.java)) }
-        }
-        root.addView(move, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-
         // ---- Status ----
         statusView = TextView(this).apply {
             setPadding(0, dp(20), 0, dp(8))
@@ -232,7 +270,7 @@ class MainActivity : Activity() {
             setPadding(dp(10), dp(10), dp(10), dp(10))
         }
         logScroll.addView(logView)
-        root.addView(logScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(logScroll, LinearLayout.LayoutParams(-1, dp(160)))
 
         // ---- Version footer ----
         val vName = try {
@@ -290,7 +328,27 @@ class MainActivity : Activity() {
                 Logger.log("ERROR: menu background ${e.javaClass.simpleName}: ${e.message}")
             }
         }
-        frame.addView(scroll)
+        val move = Button(this).apply {
+            text = getString(R.string.btn_move)
+            primaryBtn(this)
+            setOnClickListener {
+                try {
+                    startActivity(Intent(this@MainActivity, MoveActivity::class.java))
+                } catch (e: Exception) {
+                    Logger.log("ERROR: move open ${e.javaClass.simpleName}: ${e.message}")
+                    Toast.makeText(this@MainActivity, e.javaClass.simpleName, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+            addView(move, LinearLayout.LayoutParams(-1, -2).apply {
+                val m = dp(12)
+                setMargins(m, 0, m, m)
+            })
+        }
+        frame.addView(column)
         setContentView(frame)
 
         if (prefs.getString("ip", null) == null) {

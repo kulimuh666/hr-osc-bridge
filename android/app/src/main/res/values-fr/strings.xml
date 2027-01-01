@@ -75,6 +75,11 @@
     <string name="version_fmt">HR OSC Bridge v%1$s</string>
 
     <string name="toast_first_run">Saisissez l\'IP cible et appuyez sur Démarrer.\nMontre : Paramètres → Diffusion FC activée.</string>
+    <string name="btn_reach">Tester</string>
+    <string name="reach_checking">Test ping …</string>
+    <string name="reach_ok">Le PC répond au ping. Ça ne dit pas si OSC écoute.</string>
+    <string name="reach_fail">Pas de réponse au ping. OSC peut quand même arriver si le PC bloque le ping.</string>
+    <string name="reach_bad_ip">IP invalide</string>
     <string name="toast_invalid_ip">IP invalide</string>
     <string name="toast_no_bt">Bluetooth indisponible</string>
 

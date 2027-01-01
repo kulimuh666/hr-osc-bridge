@@ -75,6 +75,11 @@
     <string name="version_fmt">HR OSC Bridge v%1$s</string>
 
     <string name="toast_first_run">Enter target IP and press Start.\nWatch: Settings → Heart rate broadcast on.</string>
+    <string name="btn_reach">Check</string>
+    <string name="reach_checking">Pinging …</string>
+    <string name="reach_ok">PC answers ping. That does not show whether OSC is listening.</string>
+    <string name="reach_fail">No ping reply. OSC can still arrive if the PC blocks ping.</string>
+    <string name="reach_bad_ip">Invalid IP</string>
     <string name="toast_invalid_ip">Invalid IP</string>
     <string name="toast_no_bt">Bluetooth not available</string>
 

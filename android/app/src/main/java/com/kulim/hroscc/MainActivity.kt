@@ -53,6 +53,8 @@ class MainActivity : Activity() {
     private lateinit var etPort: EditText
     private lateinit var etPrefix: EditText
     private lateinit var etRate: EditText
+    private lateinit var sessionMinView: EditText
+    private lateinit var sessionMaxView: EditText
     private lateinit var cbSteps: CheckBox
     private lateinit var cbBat: CheckBox
     private lateinit var deviceListContainer: LinearLayout
@@ -205,6 +207,26 @@ class MainActivity : Activity() {
             }
         }
         root.addView(move, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+
+        fun readOnly(label: String): EditText {
+            root.addView(TextView(this).apply {
+                text = label
+                textSize = 12f
+                setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+                setTextColor(C_DIM)
+                setPadding(0, dp(12), 0, dp(2))
+            })
+            return EditText(this).apply {
+                setText("0")
+                styleField(this)
+                isFocusable = false
+                isFocusableInTouchMode = false
+                isCursorVisible = false
+                keyListener = null
+            }.also { root.addView(it, LinearLayout.LayoutParams(-1, -2)) }
+        }
+        sessionMinView = readOnly("SessionHRMin")
+        sessionMaxView = readOnly("SessionHRMax")
 
         // ---- OSC config ----
         etIp = field(R.string.label_ip, prefs.getString("ip", "192.168.1.109") ?: "192.168.1.109")
@@ -378,15 +400,13 @@ class MainActivity : Activity() {
     private fun updateStatus() {
         serviceRunning = HrService.running
         startStop.text = getString(if (serviceRunning) R.string.btn_stop else R.string.btn_start)
+        sessionMinView.setText(HrService.sessionMin.toString())
+        sessionMaxView.setText(HrService.sessionMax.toString())
         statusView.text = buildString {
             append(getString(R.string.st_status)).append(" ").append(getString(if (serviceRunning) R.string.st_running else R.string.st_stopped))
             append("\n").append(getString(R.string.st_device)).append(" ").append(HrService.deviceName.ifEmpty { "-" })
             append("\n").append(getString(R.string.st_connection)).append(" ").append(if (HrService.connected) "OK" else "-")
             append("\n").append(getString(R.string.st_hr)).append(" ").append(if (HrService.hr > 0) "${HrService.hr} bpm" else "-")
-            append("\n").append(getString(R.string.st_session)).append(" ")
-            append(HrService.sessionMin.toString())
-            append(" / ")
-            append(HrService.sessionMax.toString())
             append("\n").append(getString(R.string.st_steps)).append(" ").append(HrService.stepsSince)
             append("\n").append(getString(R.string.st_battery)).append(" ").append(if (HrService.battery >= 0) "${HrService.battery}%${if (HrService.charging) " ⚡" else ""}" else "-")
             append("\n").append(getString(R.string.st_last_osc)).append(" ").append(HrService.lastOsc)

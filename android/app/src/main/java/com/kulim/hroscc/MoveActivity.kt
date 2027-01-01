@@ -114,6 +114,7 @@ class MoveActivity : Activity() {
         pad.onStick = { h, v -> sender.stick(h, v) }
         pad.onLook = { v -> sender.look(v) }
         pad.onVoice = { sender.voice() }
+        pad.isToggle = { id -> id == "run" || customs.any { it.id == id && it.type == "t" } }
         pad.onButton = { id, down -> dispatchButton(id, down) }
         pad.onLaidOut = { save() }
         applyVisibility()
@@ -243,11 +244,13 @@ class MoveActivity : Activity() {
         customType = when (customType) {
             "i" -> "f"
             "f" -> "b"
+            "b" -> "t"
             else -> "i"
         }
         button.text = getString(when (customType) {
             "f" -> R.string.move_type_f
             "b" -> R.string.move_type_b
+            "t" -> R.string.move_type_t
             else -> R.string.move_type_i
         })
     }
@@ -287,6 +290,7 @@ class MoveActivity : Activity() {
                 textSize = 13f
             }, LinearLayout.LayoutParams(0, -2, 1f))
             row.addView(chip(R.string.btn_stop) {
+                if (pad.unlatch(button.id)) sender.custom(button.path, button.type, false)
                 customs.removeAll { it.id == button.id }
                 enabled.remove(button.id)
                 pad.model.extra.remove(button.id)
@@ -303,6 +307,7 @@ class MoveActivity : Activity() {
     private fun typeName(type: String) = getString(when (type) {
         "f" -> R.string.move_type_f
         "b" -> R.string.move_type_b
+        "t" -> R.string.move_type_t
         else -> R.string.move_type_i
     })
 
@@ -590,6 +595,7 @@ private class MovePadView(context: Context) : View(context) {
     var onStick: (Float, Float) -> Unit = { _, _ -> }
     var onLook: (Float) -> Unit = {}
     var onVoice: () -> Unit = {}
+    var isToggle: (String) -> Boolean = { false }
     var onButton: (String, Boolean) -> Unit = { _, _ -> }
     var onLaidOut: () -> Unit = {}
 
@@ -601,6 +607,7 @@ private class MovePadView(context: Context) : View(context) {
     private var knobY = 0f
     private var lookX = 0f
     private val down = mutableSetOf<String>()
+    private val latched = mutableSetOf<String>()
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1E2126.toInt() }
     private val well = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0D0F12.toInt() }
@@ -686,7 +693,7 @@ private class MovePadView(context: Context) : View(context) {
                     pip, pip, bone,
                 )
             } else {
-                val on = id in down
+                val on = id in down || id in latched
                 canvas.drawRoundRect(b, 28f, 28f, if (on) hot else fill)
                 ink.color = if (on) 0xFF1A1408.toInt() else 0xFFF3F1EB.toInt()
                 ink.textSize = b.height() * 0.28f
@@ -776,7 +783,16 @@ private class MovePadView(context: Context) : View(context) {
                 onLook(nx)
             }
             "voice" -> if (first) onVoice()
-            else -> if (first && id !in down) {
+            else -> if (first && isToggle(id)) {
+                val on = if (id in latched) {
+                    latched.remove(id)
+                    false
+                } else {
+                    latched.add(id)
+                    true
+                }
+                onButton(id, on)
+            } else if (first && id !in down) {
                 down.add(id)
                 onButton(id, true)
             }
@@ -797,6 +813,12 @@ private class MovePadView(context: Context) : View(context) {
         down.clear()
         active = null
         invalidate()
+    }
+
+    fun unlatch(id: String): Boolean {
+        val was = latched.remove(id)
+        if (was) invalidate()
+        return was
     }
 }
 
@@ -861,6 +883,7 @@ private class MoveSender(context: Context) {
         val packet = when (type) {
             "f" -> Osc.float(path, if (down) 1f else 0f)
             "b" -> Osc.bool(path, down)
+            "t" -> Osc.int(path, if (down) 1 else 0)
             else -> Osc.int(path, if (down) 1 else 0)
         }
         send(packet)

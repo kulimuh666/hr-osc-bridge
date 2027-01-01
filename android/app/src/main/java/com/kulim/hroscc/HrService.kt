@@ -135,8 +135,8 @@ class HrService : Service() {
             sendOsc(Osc.bool("$prefix/isHRActive", false))
         }
         if (sendSteps && stepsValid) sendOsc(Osc.int("$prefix/Steps", stepsSince))
-        if (sessionMin > 0) sendOsc(Osc.int("$prefix/SessionHRMin", sessionMin))
-        if (sessionMax > 0) sendOsc(Osc.int("$prefix/SessionHRMax", sessionMax))
+        sendOsc(Osc.int("$prefix/SessionHRMin", sessionMin))
+        sendOsc(Osc.int("$prefix/SessionHRMax", sessionMax))
         if (sendBattery && battery >= 0) {
             sendOsc(Osc.int("$prefix/Battery", battery))
             sendOsc(Osc.bool("$prefix/isCharging", charging))

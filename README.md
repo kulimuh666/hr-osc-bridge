@@ -28,10 +28,10 @@ Der Prefix ist einstellbar, Voreinstellung `/avatar/parameters`. Die Adresse ist
 | `onesHR` | `i` | zusammen mit `HR` | Einerstelle. Bei 89 ist das 9 |
 | `tensHR` | `i` | zusammen mit `HR` | Zehnerstelle. Bei 89 ist das 8 |
 | `hundredsHR` | `i` | zusammen mit `HR` | Hunderterstelle. Bei 89 ist das 0 |
-| `HRPercent` | `f` | zusammen mit `HR` | `(HR − MinHR) / (MaxHR − MinHR)`, sonst 0 oder 1. Standard-MaxHR ist 255, wie HRtoVRChat_OSC |
+| `HRPercent` | `f` | zusammen mit `HR` | `(HR − 0) / 255`, sonst 0 oder 1. Die Skala ist fest, nicht auf der Übersicht |
 | `FullHRPercent` | `f` | zusammen mit `HR` | `2 × HRPercent − 1`, also −1 bis 1 |
-| `SessionHRMin` | `i` | beim neuen Tiefstwert seit App-Start, danach im Intervall, solange der Wert > 0 | tiefste gemessene HR. 0 heißt „noch keine“ und wird nicht gesendet |
-| `SessionHRMax` | `i` | wie `SessionHRMin`, für den Höchstwert | höchste gemessene HR |
+| `SessionHRMin` | `i` | beim neuen Tiefstwert seit App-Start, und im Intervall | tiefste gemessene HR. 0, solange noch nichts gemessen wurde |
+| `SessionHRMax` | `i` | wie `SessionHRMin`, für den Höchstwert | höchste gemessene HR. 0, solange noch nichts gemessen wurde |
 | `isHRBeat` | `T`/`F` | einmal pro Schlag: `false`, dann Pause `60 / (HR - 0.2)` Sekunden, dann `true` für 100 ms | gleicher Takt wie HRtoVRChat_OSC. Nicht bei jedem Wechsel kippen |
 | `isHRConnected` | `T`/`F` | true, sobald der Heart-Rate-Service der Uhr hängt; false bei Trennung. Im Intervall nur true, wenn verbunden und HR > 0 | BLE-Verbindung |
 | `isHRActive` | `T`/`F` | immer im selben Moment wie `isHRConnected` | kein eigener Zustand |

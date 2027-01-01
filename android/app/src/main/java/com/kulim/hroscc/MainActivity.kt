@@ -16,6 +16,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -45,12 +46,11 @@ class MainActivity : Activity() {
 
     private lateinit var statusView: TextView
     private lateinit var logView: TextView
+    private lateinit var logScroll: ScrollView
     private lateinit var startStop: Button
     private lateinit var etIp: EditText
     private lateinit var reachStatus: TextView
     private lateinit var etPort: EditText
-    private lateinit var etMax: EditText
-    private lateinit var etMin: EditText
     private lateinit var etPrefix: EditText
     private lateinit var etRate: EditText
     private lateinit var cbSteps: CheckBox
@@ -65,7 +65,10 @@ class MainActivity : Activity() {
         override fun run() {
             updateStatus()
             refreshDeviceList()
+            val child = logScroll.getChildAt(0)
+            val atBottom = child == null || child.bottom <= logScroll.height + logScroll.scrollY + dp(24)
             logView.text = Logger.tail(40)
+            if (atBottom) logScroll.post { logScroll.fullScroll(View.FOCUS_DOWN) }
             handler.postDelayed(this, 1000)
         }
     }
@@ -218,13 +221,6 @@ class MainActivity : Activity() {
         }
         root.addView(reachStatus)
         etPort = field(R.string.label_port, prefs.getInt("port", 9000).toString(), android.text.InputType.TYPE_CLASS_NUMBER)
-        var maxShown = prefs.getFloat("maxhr", 255f)
-        if (maxShown == 150f) {
-            maxShown = 255f
-            prefs.edit().putFloat("maxhr", 255f).apply()
-        }
-        etMax = field(R.string.label_maxhr, maxShown.toString(), android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL)
-        etMin = field(R.string.label_minhr, prefs.getFloat("minhr", 0f).toString(), android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL)
         etPrefix = field(R.string.label_prefix, prefs.getString("prefix", "/avatar/parameters") ?: "/avatar/parameters")
         etRate = field(R.string.label_rate, prefs.getInt("rate_ms", 1000).toString(), android.text.InputType.TYPE_CLASS_NUMBER)
 
@@ -280,7 +276,19 @@ class MainActivity : Activity() {
         root.addView(statusView)
 
         // ---- Log (terminal look) ----
-        val logScroll = ScrollView(this).apply { setBackgroundColor(C_LOG_BG) }
+        val logScroll = ScrollView(this).apply {
+            setBackgroundColor(C_LOG_BG)
+            isNestedScrollingEnabled = true
+            setOnTouchListener { v, event ->
+                if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN ||
+                    event.actionMasked == android.view.MotionEvent.ACTION_MOVE
+                ) {
+                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                }
+                false
+            }
+        }
+        this.logScroll = logScroll
         logView = TextView(this).apply {
             textSize = 10f
             setTextColor(C_GREEN)
@@ -376,9 +384,9 @@ class MainActivity : Activity() {
             append("\n").append(getString(R.string.st_connection)).append(" ").append(if (HrService.connected) "OK" else "-")
             append("\n").append(getString(R.string.st_hr)).append(" ").append(if (HrService.hr > 0) "${HrService.hr} bpm" else "-")
             append("\n").append(getString(R.string.st_session)).append(" ")
-            append(if (HrService.sessionMin > 0) "${HrService.sessionMin}" else "-")
+            append(HrService.sessionMin.toString())
             append(" / ")
-            append(if (HrService.sessionMax > 0) "${HrService.sessionMax}" else "-")
+            append(HrService.sessionMax.toString())
             append("\n").append(getString(R.string.st_steps)).append(" ").append(HrService.stepsSince)
             append("\n").append(getString(R.string.st_battery)).append(" ").append(if (HrService.battery >= 0) "${HrService.battery}%${if (HrService.charging) " ⚡" else ""}" else "-")
             append("\n").append(getString(R.string.st_last_osc)).append(" ").append(HrService.lastOsc)
@@ -399,8 +407,8 @@ class MainActivity : Activity() {
         getSharedPreferences("config", Context.MODE_PRIVATE).edit()
             .putString("ip", ip)
             .putInt("port", etPort.text.toString().toIntOrNull() ?: 9000)
-            .putFloat("maxhr", etMax.text.toString().toFloatOrNull() ?: 255f)
-            .putFloat("minhr", etMin.text.toString().toFloatOrNull() ?: 0f)
+            .putFloat("maxhr", 255f)
+            .putFloat("minhr", 0f)
             .putString("prefix", etPrefix.text.toString().ifEmpty { "/avatar/parameters" })
             .putInt("rate_ms", etRate.text.toString().toIntOrNull() ?: 1000)
             .putBoolean("sendsteps", cbSteps.isChecked)

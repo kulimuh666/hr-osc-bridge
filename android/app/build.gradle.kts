@@ -20,8 +20,8 @@ android {
         applicationId = "com.kulim.hroscc"
         minSdk = 26
         targetSdk = 36
-        versionCode = 26
-        versionName = "1.6.7"
+        versionCode = 27
+        versionName = "1.6.8"
     }
 
     signingConfigs {
